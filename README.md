@@ -515,7 +515,9 @@ Every response uses the same envelope:
 
 Import `postman/collection.json` and `postman/environment.json`, select the **Car Workshop · Local** environment, then run the collection top to bottom with the Collection Runner. It signs in as each role, creates its own master data and takes a new repair order through proposal, approval, assignment, a not-satisfied inspection, rework, a satisfied inspection and the invoice. It then covers the cancel and reject paths and each error status. Every one of the 66 endpoints is called, and each request checks its status code and the key fields of the response.
 
-Public link: **_not published yet: add the link here after publishing the collection_**
+Public link (collection and **Car Workshop · Local** environment): https://documenter.getpostman.com/view/61057195/2sBYPzVqqg
+
+Use **Run in Postman** on that page to import both, or import the files from `postman/` in this repository.
 
 Run it against freshly seeded data. Because of the login rate limit, wait a minute between full runs.
 
