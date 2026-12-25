@@ -1,4 +1,0 @@
-Car Workshop Starter Workspace
-Created: 2026-12-24
-Backend: Laravel 13
-Frontend: Next.js 16
