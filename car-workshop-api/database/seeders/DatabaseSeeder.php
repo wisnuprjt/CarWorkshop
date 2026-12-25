@@ -13,6 +13,7 @@ class DatabaseSeeder extends Seeder
             ServiceSeeder::class,
             VehicleSeeder::class,
             RepairOrderSeeder::class,
+            DemoWorkflowSeeder::class,
         ]);
     }
 }

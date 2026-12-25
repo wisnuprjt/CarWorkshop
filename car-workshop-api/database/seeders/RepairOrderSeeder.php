@@ -9,6 +9,7 @@ use App\Models\RepairOrderStatusHistory;
 use App\Models\Service;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Support\Money;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use RuntimeException;
@@ -73,7 +74,8 @@ class RepairOrderSeeder extends Seeder
         }
 
         $unitPrice = (string) $service->price;
-        $subtotal = number_format(((float) $unitPrice) * $quantity, 2, '.', '');
+        // Same integer-cents arithmetic as the application, never floats.
+        $subtotal = Money::fromCents(Money::toCents($unitPrice) * $quantity);
 
         RepairItem::updateOrCreate(
             ['repair_order_id' => $repairOrder->id, 'service_id' => $service->id],
