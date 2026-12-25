@@ -21,6 +21,25 @@ class ErrorEnvelopeTest extends TestCase
             ->assertExactJson(['success' => false, 'message' => 'Unauthenticated', 'data' => null]);
     }
 
+    public function test_missing_token_without_json_accept_header_still_returns_401_envelope(): void
+    {
+        // Regression: guests were redirected to a non-existent `login` route, producing a 500 with a stack trace.
+        $this->get('/api/v1/admin/car-owners', ['Accept' => 'text/html'])
+            ->assertUnauthorized()
+            ->assertExactJson(['success' => false, 'message' => 'Unauthenticated', 'data' => null]);
+    }
+
+    public function test_revoked_token_is_rejected_after_logout(): void
+    {
+        $token = auth('api')->login(User::factory()->admin()->create());
+
+        $this->withJwtToken($token)->postJson('/api/v1/auth/logout')->assertOk();
+
+        $this->withJwtToken($token)->getJson('/api/v1/auth/me')
+            ->assertUnauthorized()
+            ->assertJsonPath('message', 'Unauthenticated');
+    }
+
     public function test_wrong_role_returns_403_envelope(): void
     {
         $this->actingAsJwt(User::factory()->mechanic()->create())

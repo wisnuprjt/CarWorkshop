@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, CarFront, LoaderCircle, LockKeyhole, Mail } from "lucide-react";
 import { dashboardPathForRole } from "@/lib/auth/roles";
+import { broadcastAuthChange } from "@/lib/auth/client-session";
 import type { AuthUser } from "@/types/auth";
 
 type LoginResponse = { success: boolean; message?: string; data?: { user?: AuthUser } };
@@ -21,7 +22,7 @@ export default function LoginPage() {
       const response = await fetch("/api/auth/login", { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ email, password }) });
       const payload = await response.json() as LoginResponse;
       if (!response.ok || !payload.success || !payload.data?.user) { setError(payload.message ?? "Unable to sign in. Check your credentials."); return; }
-      router.replace(dashboardPathForRole(payload.data.user.role)); router.refresh();
+      broadcastAuthChange("login"); router.replace(dashboardPathForRole(payload.data.user.role)); router.refresh();
     } catch { setError("Unable to connect to the server. Please try again."); }
     finally { setLoading(false); }
   }

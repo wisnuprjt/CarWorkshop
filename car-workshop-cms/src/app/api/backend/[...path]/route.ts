@@ -24,7 +24,7 @@ async function proxyRequest(request: Request, context: RouteContext) {
 
   const { path } = await context.params;
   const upstreamUrl = `${getApiBaseUrl()}/${path.map(encodeURIComponent).join("/")}${requestUrl.search}`;
-  const headers = new Headers({ Accept: request.headers.get("accept") ?? "application/json", Authorization: `Bearer ${token}` });
+  const headers = new Headers({ Accept: "application/json", Authorization: `Bearer ${token}` });
   const contentType = request.headers.get("content-type");
   if (contentType) headers.set("Content-Type", contentType);
   const body = ["GET", "HEAD"].includes(request.method) ? undefined : await request.arrayBuffer();
@@ -34,7 +34,13 @@ async function proxyRequest(request: Request, context: RouteContext) {
     const outgoingHeaders = new Headers();
     const responseType = upstream.headers.get("content-type");
     if (responseType) outgoingHeaders.set("Content-Type", responseType);
-    return new Response(upstream.body, { status: upstream.status, headers: outgoingHeaders });
+    const response = new NextResponse(upstream.body, { status: upstream.status, headers: outgoingHeaders });
+    // Laravel rejected the token (revoked, expired or user deactivated): drop the stale cookie so route guards see no session.
+    if (upstream.status === 401) {
+      response.cookies.set({ name: AUTH_COOKIE_NAME, value: "", httpOnly: true,
+        secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 0, expires: new Date(0) });
+    }
+    return response;
   } catch {
     return NextResponse.json({ success: false, message: "Unable to connect to the Car Workshop API." }, { status: 502 });
   }

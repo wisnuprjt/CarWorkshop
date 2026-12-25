@@ -12,6 +12,8 @@ export async function POST() {
     try {
       const result = await fetch(`${getApiBaseUrl()}/auth/logout`, {
         method: "POST", headers: { Accept: "application/json", Authorization: `Bearer ${token}` }, cache: "no-store",
+        // Never let a slow or unreachable Laravel keep the user stuck on "Signing out…"; the cookie is cleared regardless.
+        signal: AbortSignal.timeout(5000),
       });
       if (!result.ok && result.status !== 401) revokeFailed = true;
     } catch { revokeFailed = true; }
