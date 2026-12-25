@@ -20,7 +20,7 @@ const TABS: { value: Tab; label: string; matches: (status?: AssignmentStatus) =>
 
 /** Jobs assigned to the signed-in mechanic. Tabs filter by the mechanic's own assignment, not the shared job status. */
 export function MechanicJobs() {
-  const jobs = useApiQuery<ApiListResponse<MechanicJob>>("/mechanic/jobs?per_page=100");
+  const jobs = useApiQuery<ApiListResponse<MechanicJob>>("/mechanic/jobs?per_page=100", { live: true });
   const [tab, setTab] = useState<Tab>("active");
   const [busyId, setBusyId] = useState<number | null>(null);
   const [completing, setCompleting] = useState<MechanicJob | null>(null);
@@ -83,6 +83,7 @@ export function MechanicJobs() {
                   {assignment && <StatusBadge status={assignment.status} />}
                 </div>
                 <p className="mt-2 text-sm text-slate-600">{job.repair_order?.code}{vehicle ? ` · ${vehicle.brand} ${vehicle.model} · ${vehicle.license_plate}` : ""}</p>
+                {job.repair_order?.status && <p className="mt-1 text-xs text-slate-500">Repair Order status: {humanize(job.repair_order.status)}</p>}
                 {job.description && <p className="mt-2 whitespace-pre-line text-sm text-slate-600">{job.description}</p>}
                 {job.complaint && (
                   <div className="mt-3 rounded-xl bg-orange-50 px-3 py-2 text-sm text-orange-900">

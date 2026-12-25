@@ -12,6 +12,7 @@ import {
   AlertCircle,
   type LucideIcon,
 } from "lucide-react";
+import { LivePageRefresh } from "@/components/layouts/live-page-refresh";
 import { serverApiRequest } from "@/lib/api/server";
 
 
@@ -170,9 +171,12 @@ function DashboardSkeleton() {
 
 export default function AdminDashboardPage() {
   return (
-    <Suspense fallback={<DashboardSkeleton />}>
-      <AdminDashboardContent />
-    </Suspense>
+    <>
+      <LivePageRefresh />
+      <Suspense fallback={<DashboardSkeleton />}>
+        <AdminDashboardContent />
+      </Suspense>
+    </>
   );
 }
 

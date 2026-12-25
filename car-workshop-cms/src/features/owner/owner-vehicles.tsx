@@ -16,7 +16,7 @@ export function OwnerVehicles() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const selectedId = Number(searchParams.get("id")) || null;
-  const vehicles = useApiQuery<ApiListResponse<OwnerVehicle>>("/owner/vehicles");
+  const vehicles = useApiQuery<ApiListResponse<OwnerVehicle>>("/owner/vehicles", { live: true });
   const rows = vehicles.data?.data ?? [];
   const select = (id: number | null) => router.replace(id === null ? pathname : `${pathname}?id=${id}`, { scroll: false });
 
@@ -47,7 +47,7 @@ export function OwnerVehicles() {
 }
 
 function VehicleHistory({ id, onClose }: { id: number; onClose: () => void }) {
-  const detail = useApiQuery<ApiResourceResponse<OwnerVehicle>>(`/owner/vehicles/${id}`);
+  const detail = useApiQuery<ApiResourceResponse<OwnerVehicle>>(`/owner/vehicles/${id}`, { live: true });
   const vehicle = detail.data?.data;
   const history = vehicle?.repair_orders ?? [];
 

@@ -29,7 +29,7 @@ export function OwnerRepairOrders() {
 
   const params = new URLSearchParams({ page: String(page), per_page: "10" });
   if (statusFilter !== "all") params.set("status", statusFilter);
-  const list = useApiQuery<ApiListResponse<OwnerRepairOrder>>(`/owner/repair-orders?${params.toString()}`);
+  const list = useApiQuery<ApiListResponse<OwnerRepairOrder>>(`/owner/repair-orders?${params.toString()}`, { live: true });
   const rows = list.data?.data ?? [];
   const lastPage = list.data?.meta?.last_page ?? 1;
 
@@ -94,7 +94,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function RepairOrderDetail({ id, onClose, onChanged }: { id: number; onClose: () => void; onChanged: () => void }) {
-  const detail = useApiQuery<ApiResourceResponse<OwnerRepairOrder>>(`/owner/repair-orders/${id}`);
+  const detail = useApiQuery<ApiResourceResponse<OwnerRepairOrder>>(`/owner/repair-orders/${id}`, { live: true });
   const [dialog, setDialog] = useState<"approve" | "reject" | "inspect" | null>(null);
   const [success, setSuccess] = useState<ReactNode>(null);
   const order = detail.data?.data;

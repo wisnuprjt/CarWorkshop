@@ -26,9 +26,9 @@ function StatCard({ label, value, hint, icon: Icon, href }: { label: string; val
 }
 
 export function OwnerDashboard() {
-  const vehicles = useApiQuery<ApiListResponse<OwnerVehicle>>("/owner/vehicles");
-  const repairOrders = useApiQuery<ApiListResponse<OwnerRepairOrder>>("/owner/repair-orders?per_page=100");
-  const invoices = useApiQuery<ApiListResponse<OwnerInvoice>>("/owner/invoices?per_page=5");
+  const vehicles = useApiQuery<ApiListResponse<OwnerVehicle>>("/owner/vehicles", { live: true });
+  const repairOrders = useApiQuery<ApiListResponse<OwnerRepairOrder>>("/owner/repair-orders?per_page=100", { live: true });
+  const invoices = useApiQuery<ApiListResponse<OwnerInvoice>>("/owner/invoices?per_page=5", { live: true });
 
   const loading = vehicles.loading || repairOrders.loading || invoices.loading;
   const error = vehicles.error || repairOrders.error || invoices.error;

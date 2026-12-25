@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   AlertCircle,
   ArrowRight,
@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { apiJsonRequest, apiRequest } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import { useLiveRefresh } from "@/lib/api/use-live-refresh";
 import type {
   ApiListResponse,
   ApiResourceResponse,
@@ -122,6 +123,8 @@ export function RepairOrderManager() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState("");
   const [diagnosis, setDiagnosis] = useState("");
+  // Last diagnosis loaded from the API; a background refresh only replaces text the admin has not edited.
+  const savedDiagnosis = useRef("");
   const [savingDiagnosis, setSavingDiagnosis] = useState(false);
   const [itemFormOpen, setItemFormOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<RepairItemRecord | null>(null);
@@ -173,13 +176,19 @@ export function RepairOrderManager() {
         const itemData = Array.isArray(itemResponse.data) ? itemResponse.data : [];
         setDetail({ ...detailResponse.data, repair_items: itemData });
         setItems(itemData);
-        setDiagnosis(detailResponse.data.diagnosis ?? "");
+        const freshDiagnosis = detailResponse.data.diagnosis ?? "";
+        const previousDiagnosis = savedDiagnosis.current;
+        savedDiagnosis.current = freshDiagnosis;
+        setDiagnosis((current) => (current === previousDiagnosis ? freshDiagnosis : current));
         setDetailError("");
       })
       .catch((error: unknown) => { if (!cancelled) setDetailError(errorText(error)); })
       .finally(() => { if (!cancelled) setDetailLoading(false); });
     return () => { cancelled = true; };
   }, [selectedId, refreshKey]);
+
+  // Pick up status changes made by Owners and Mechanics; paused while a create or item form is open.
+  useLiveRefresh(() => setRefreshKey((value) => value + 1), { enabled: !createOpen && !itemFormOpen });
 
   const filteredRows = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -200,6 +209,8 @@ export function RepairOrderManager() {
   function openDetails(id: number) {
     setDetail(null);
     setItems([]);
+    setDiagnosis("");
+    savedDiagnosis.current = "";
     setDetailError("");
     setDetailLoading(true);
     setSelectedId(id);
@@ -224,6 +235,7 @@ export function RepairOrderManager() {
     setDetailError("");
     try {
       await apiJsonRequest(`/admin/repair-orders/${detail.id}`, "PATCH", { diagnosis: diagnosis.trim() || null });
+      savedDiagnosis.current = diagnosis;
       refresh();
     } catch (error) {
       setDetailError(errorText(error));

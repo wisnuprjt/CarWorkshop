@@ -9,7 +9,6 @@ use App\Http\Resources\Api\V1\JobResource;
 use App\Services\Jobs\JobManagementService;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 
 class JobController extends Controller
 {

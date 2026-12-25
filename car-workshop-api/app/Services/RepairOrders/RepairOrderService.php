@@ -7,10 +7,8 @@ use App\Enums\RepairOrderStatus;
 use App\Enums\UserRole;
 use App\Exceptions\BusinessConflictException;
 use App\Models\Job;
-use App\Models\JobStatusHistory;
 use App\Models\RepairItem;
 use App\Models\RepairOrder;
-use App\Models\RepairOrderStatusHistory;
 use App\Models\Service as WorkshopService;
 use App\Models\Vehicle;
 use App\Support\Money;
@@ -26,6 +24,8 @@ class RepairOrderService
         $query = RepairOrder::query()->with([
             'vehicle.owner:id,name,email,role,is_active',
             'createdBy:id,name,email',
+            // Lets the admin Jobs page list Complaints waiting for Rework Jobs without one request per order.
+            'complaints:id,repair_order_id,complaint_code,description,status',
         ])->withCount('repairItems');
 
         if (!empty($filters['status'])) {
@@ -97,15 +97,6 @@ class RepairOrderService
     }
 
     public function findForOwner(int $id, int $ownerId): RepairOrder
-    {
-        $repairOrder = RepairOrder::query()
-            ->whereHas('vehicle', fn (Builder $vehicle) => $vehicle->where('owner_id', $ownerId))
-            ->findOrFail($id);
-
-        return $this->loadOwnerDetails($repairOrder);
-    }
-
-    public function findProposalForOwner(int $id, int $ownerId): RepairOrder
     {
         $repairOrder = RepairOrder::query()
             ->whereHas('vehicle', fn (Builder $vehicle) => $vehicle->where('owner_id', $ownerId))

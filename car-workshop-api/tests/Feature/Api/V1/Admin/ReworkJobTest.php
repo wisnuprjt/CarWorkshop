@@ -44,6 +44,19 @@ class ReworkJobTest extends TestCase
         $this->assertDatabaseCount('repair_orders', 1);
     }
 
+    public function test_repair_order_list_includes_complaints_for_the_rework_queue(): void
+    {
+        $repairOrder = $this->repairOrderFor(User::factory()->carOwner()->create(), RepairOrderStatus::REWORK_REQUIRED);
+        $complaint = $this->complaintFor($repairOrder, ComplaintStatus::OPEN);
+
+        $this->actingAsJwt($this->admin)
+            ->getJson('/api/v1/admin/repair-orders?status=rework_required')
+            ->assertOk()
+            ->assertJsonPath('data.0.complaints.0.id', $complaint->id)
+            ->assertJsonPath('data.0.complaints.0.complaint_code', $complaint->complaint_code)
+            ->assertJsonPath('data.0.complaints.0.status', 'open');
+    }
+
     public function test_rework_is_rejected_while_waiting_for_owner_reinspection(): void
     {
         $repairOrder = $this->repairOrderFor(User::factory()->carOwner()->create(), RepairOrderStatus::READY_FOR_INSPECTION);

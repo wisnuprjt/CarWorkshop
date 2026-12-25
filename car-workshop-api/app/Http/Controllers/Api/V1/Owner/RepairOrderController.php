@@ -52,7 +52,7 @@ class RepairOrderController extends Controller
 
     public function proposal(int $id): JsonResponse
     {
-        $repairOrder = $this->repairOrders->findProposalForOwner($id, (int) request()->user()->id);
+        $repairOrder = $this->repairOrders->findForOwner($id, (int) request()->user()->id);
         Gate::authorize('view', $repairOrder);
 
         return ApiResponse::success(

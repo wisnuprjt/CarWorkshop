@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { apiRequest } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import { useLiveRefresh } from "@/lib/api/use-live-refresh";
 import type { ApiListResponse, ApiResourceResponse, InvoiceRecord, PaginationMeta } from "@/features/admin/invoices/types";
 
 const INITIAL_META: PaginationMeta = { current_page: 1, per_page: 10, total: 0, last_page: 1 };
@@ -83,6 +84,9 @@ export function InvoiceManager() {
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [page, refreshKey]);
+
+  // New invoices appear when an Owner completes an inspection.
+  useLiveRefresh(() => setRefreshKey((value) => value + 1));
 
   useEffect(() => {
     if (selectedId === null) return;

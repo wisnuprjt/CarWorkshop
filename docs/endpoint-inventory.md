@@ -122,7 +122,7 @@ Endpoint void invoice dapat dipertimbangkan pada versi mendatang setelah kebijak
 
 | # | Method | Path | Role | Fungsi |
 |---:|---|---|---|---|
-| 27 | GET | `/admin/repair-orders` | Admin | Daftar Repair Order; mendukung filter status, owner, vehicle, dan tanggal. |
+| 27 | GET | `/admin/repair-orders` | Admin | Daftar Repair Order; mendukung filter status, owner, vehicle, dan tanggal. Setiap item menyertakan ringkasan complaints (id, kode, deskripsi, status). |
 | 28 | POST | `/admin/repair-orders` | Admin | Membuat Repair Order untuk kendaraan terdaftar. |
 | 29 | GET | `/admin/repair-orders/{id}` | Admin | Detail Repair Order, kendaraan, owner, items, jobs, inspections, complaints, dan status history. |
 | 30 | PATCH | `/admin/repair-orders/{id}` | Admin | Memperbarui diagnosis/data yang diizinkan sebelum proposal dikirim. |

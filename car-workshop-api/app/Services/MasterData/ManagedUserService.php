@@ -3,7 +3,6 @@
 namespace App\Services\MasterData;
 
 use App\Enums\UserRole;
-use App\Exceptions\BusinessConflictException;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;

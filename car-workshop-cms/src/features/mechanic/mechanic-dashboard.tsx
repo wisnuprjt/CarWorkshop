@@ -21,7 +21,7 @@ function StatCard({ label, value, hint, icon: Icon }: { label: string; value: nu
 }
 
 export function MechanicDashboard() {
-  const jobs = useApiQuery<ApiListResponse<MechanicJob>>("/mechanic/jobs?per_page=100");
+  const jobs = useApiQuery<ApiListResponse<MechanicJob>>("/mechanic/jobs?per_page=100", { live: true });
   const all = jobs.data?.data ?? [];
   const byStatus = (status: string) => all.filter((job) => currentAssignment(job)?.status === status);
   const toStart = byStatus("assigned");

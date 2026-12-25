@@ -1,22 +1,4 @@
-export type PaginationMeta = {
-  current_page: number;
-  per_page: number;
-  total: number;
-  last_page: number;
-};
-
-export type ApiListResponse<T> = {
-  success: boolean;
-  message?: string;
-  data: T[];
-  meta?: PaginationMeta;
-};
-
-export type ApiResourceResponse<T> = {
-  success: boolean;
-  message?: string;
-  data: T;
-};
+export type { ApiListResponse, ApiResourceResponse, PaginationMeta } from "@/types/api";
 
 export type RepairOrderStatus =
   | "pending_diagnosis"

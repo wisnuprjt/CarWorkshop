@@ -20,7 +20,7 @@ export function OwnerInspections() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const historyId = Number(searchParams.get("repair_order")) || null;
-  const orders = useApiQuery<ApiListResponse<OwnerRepairOrder>>("/owner/repair-orders?per_page=100");
+  const orders = useApiQuery<ApiListResponse<OwnerRepairOrder>>("/owner/repair-orders?per_page=100", { live: true });
   const [inspecting, setInspecting] = useState<OwnerRepairOrder | null>(null);
   const [success, setSuccess] = useState<ReactNode>(null);
 
@@ -84,8 +84,8 @@ export function OwnerInspections() {
 }
 
 function InspectionHistory({ repairOrderId }: { repairOrderId: number }) {
-  const inspections = useApiQuery<ApiListResponse<OwnerInspection>>(`/owner/repair-orders/${repairOrderId}/inspections`);
-  const complaints = useApiQuery<ApiListResponse<OwnerComplaint>>(`/owner/repair-orders/${repairOrderId}/complaints`);
+  const inspections = useApiQuery<ApiListResponse<OwnerInspection>>(`/owner/repair-orders/${repairOrderId}/inspections`, { live: true });
+  const complaints = useApiQuery<ApiListResponse<OwnerComplaint>>(`/owner/repair-orders/${repairOrderId}/complaints`, { live: true });
   const complaintById = new Map((complaints.data?.data ?? []).map((complaint) => [complaint.id, complaint]));
   const rows = inspections.data?.data ?? [];
   const error = inspections.error || complaints.error;

@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Owner\StoreInspectionRequest;
 use App\Http\Resources\Api\V1\ComplaintResource;
 use App\Http\Resources\Api\V1\InspectionResource;
-use App\Models\RepairOrder;
 use App\Services\Inspections\InspectionNotificationService;
 use App\Services\Inspections\InspectionService;
 use App\Support\ApiResponse;

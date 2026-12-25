@@ -81,10 +81,3 @@ export type RepairOrderComplaint = {
   description: string;
   status: string;
 };
-
-export type RepairOrderLookup = {
-  id: number;
-  code: string;
-  status: string;
-  complaints?: RepairOrderComplaint[];
-};

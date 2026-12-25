@@ -18,7 +18,7 @@ export function OwnerInvoices() {
   const searchParams = useSearchParams();
   const selectedId = Number(searchParams.get("id")) || null;
   const [page, setPage] = useState(1);
-  const list = useApiQuery<ApiListResponse<OwnerInvoice>>(`/owner/invoices?page=${page}&per_page=10`);
+  const list = useApiQuery<ApiListResponse<OwnerInvoice>>(`/owner/invoices?page=${page}&per_page=10`, { live: true });
   const rows = list.data?.data ?? [];
   const lastPage = list.data?.meta?.last_page ?? 1;
   const select = (id: number | null) => router.replace(id === null ? pathname : `${pathname}?id=${id}`, { scroll: false });
@@ -62,7 +62,7 @@ export function OwnerInvoices() {
 }
 
 function InvoiceDetail({ id, onClose }: { id: number; onClose: () => void }) {
-  const detail = useApiQuery<ApiResourceResponse<OwnerInvoice>>(`/owner/invoices/${id}`);
+  const detail = useApiQuery<ApiResourceResponse<OwnerInvoice>>(`/owner/invoices/${id}`, { live: true });
   const invoice = detail.data?.data;
 
   return (
