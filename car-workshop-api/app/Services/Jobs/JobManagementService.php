@@ -13,6 +13,7 @@ use App\Models\Job;
 use App\Models\JobAssignment;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -165,7 +166,8 @@ class JobManagementService
                 throw new BusinessConflictException('Rework Jobs can only be created for open or awaiting-reinspection Complaints.');
             }
 
-            $created = collect();
+            // Eloquent collection (not collect()) so the created Jobs can be eager-loaded below.
+            $created = new EloquentCollection();
             foreach ($items as $item) {
                 $job = Job::create([
                     'repair_order_id' => $complaint->repair_order_id,
