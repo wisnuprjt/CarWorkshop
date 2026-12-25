@@ -1,213 +1,539 @@
-# Car Workshop Management System — Starter Workspace
+# Car Workshop Management System
 
-Starter workspace for the PT Taksu Teknologi Indonesia Laravel Code Test (2 Days).
+A workshop management system built for the PT Taksu Teknologi Indonesia Laravel code test. A Laravel 13 REST API runs the workflow: the admin writes a diagnosis and service proposal, the car owner approves it, mechanics carry out the jobs, and the owner inspects the result, with rework until they are satisfied, after which an invoice is issued. A Next.js 16 app provides separate portals for admins, car owners and mechanics.
 
-This ZIP contains:
-- The approved Phase 1 planning documents.
-- The monorepo directory layout.
-- A PowerShell bootstrap installer that creates a real Laravel 13 backend and Next.js 16 frontend.
-- JWT package installation and API route bootstrap configuration.
-- Environment templates and a Postman starter collection/environment.
-
-> Important: this is a framework starter, not a completed business application. The 14 migrations, models, 66 API endpoints, business workflows, UI pages, and automated tests still need to be implemented and verified in Phase 2/3.
-
-## 1. Prerequisites
-
-Use PowerShell on Windows. Ensure these commands work in the same terminal:
-
-```powershell
-php -v
-composer --version
-node -v
-npm -v
+```
+car-workshop-api/   Laravel 13 API (PHP 8.4, MySQL 8, JWT)
+car-workshop-cms/   Next.js 16 app (React 19, TypeScript, Tailwind 4)
+docs/               ERD, state machine, API contract and business rules, endpoint inventory
+postman/            Postman collection and local environment
 ```
 
-Requirements:
-- PHP 8.3 or newer (the previously confirmed PHP 8.4.12 is compatible with Laravel 13).
-- Composer.
-- Node.js 20.9 or newer for Next.js 16.
-- npm / npx.
-- MySQL 8 running through Laragon.
-- Internet connection for Composer and npm package installation.
+## Requirements
 
-## 2. Extract and bootstrap
+- PHP 8.3+ (developed on 8.4.12) and Composer
+- MySQL 8 (developed on 8.0.30 via Laragon)
+- Node.js 20.9+ and npm
 
-Extract this ZIP to:
+## Running locally
 
-```text
-C:\laragon\www\car-workshop
+### 1. API
+
+```bash
+cd car-workshop-api
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan jwt:secret
 ```
 
-Open PowerShell in that folder, then run:
-
-```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\bootstrap.ps1
-```
-
-The installer creates:
-- `car-workshop-api` using `laravel/laravel:^13.0`.
-- `car-workshop-cms` using `create-next-app@16` with TypeScript, Tailwind CSS, ESLint, App Router, and `src/` directory.
-- `php-open-source-saver/jwt-auth:^2.10`, publishes its configuration, generates the Laravel app key and JWT secret, and sets JWT TTL to 1440 minutes (24 hours).
-- `lucide-react` for frontend icons.
-- The planned feature-oriented folder structure.
-
-To install only one side:
-
-```powershell
-.\bootstrap.ps1 -BackendOnly
-.\bootstrap.ps1 -FrontendOnly
-```
-
-The script will not overwrite a non-empty `car-workshop-api` or `car-workshop-cms` directory. If you already have code in either folder, back it up and move it before running the installer.
-
-## 3. Configure MySQL
-
-Start MySQL in Laragon and create a database named:
+Create an empty database and point `.env` at it (`DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`):
 
 ```sql
 CREATE DATABASE car_workshop CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-Open `car-workshop-api/.env` and verify these values. Adjust username/password to match your Laragon MySQL configuration:
-
-```env
-APP_NAME="Car Workshop API"
-APP_URL=http://car-workshop-api.test
-
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=car_workshop
-DB_USERNAME=root
-DB_PASSWORD=
-
-JWT_TTL=1440
-```
-
-The installer does not run migrations because the database credentials and database creation must be verified first. Once migrations are implemented, run:
-
-```powershell
-cd .\car-workshop-api
+```bash
 php artisan migrate --seed
+php artisan serve            # http://127.0.0.1:8000, health check: /api/v1/health
 ```
 
-## 4. Configure Laragon virtual host
+Email notifications use SMTP. Put Mailtrap (or any SMTP) credentials in `MAIL_USERNAME` / `MAIL_PASSWORD`. If they are empty, notifications are skipped and a warning is written to `storage/logs/laravel.log`; the workflow itself is unaffected.
 
-Add/configure the Laragon virtual host so that:
+### 2. Web app
 
-```text
-car-workshop-api.test -> C:\laragon\www\car-workshop\car-workshop-api\public
+```bash
+cd car-workshop-cms
+npm install
+cp .env.example .env.local   # API_BASE_URL=http://127.0.0.1:8000/api/v1
+npm run dev                  # http://localhost:3000
 ```
 
-Then restart/reload Laragon services and confirm the hostname resolves locally. Alternatively, during development you may run Laravel directly:
+### 3. Sign in
 
-```powershell
-cd .\car-workshop-api
-php artisan serve --host=127.0.0.1 --port=8000
-```
+The seeder creates these accounts, all with the password `Password123!`:
 
-If you use `artisan serve`, update the frontend API base URL accordingly.
-
-## 5. Configure SMTP (Mailtrap)
-
-In `car-workshop-api/.env`, add the SMTP credentials supplied by your Mailtrap inbox:
-
-```env
-MAIL_MAILER=smtp
-MAIL_HOST=sandbox.smtp.mailtrap.io
-MAIL_PORT=2525
-MAIL_USERNAME=YOUR_MAILTRAP_USERNAME
-MAIL_PASSWORD=YOUR_MAILTRAP_PASSWORD
-MAIL_ENCRYPTION=tls
-MAIL_FROM_ADDRESS="noreply@car-workshop.test"
-MAIL_FROM_NAME="Car Workshop API"
-```
-
-Do not commit `.env` or real SMTP credentials.
-
-## 6. Frontend configuration
-
-The installer creates `car-workshop-cms/.env.local` with:
-
-```env
-NEXT_PUBLIC_APP_NAME="Car Workshop Management System"
-NEXT_PUBLIC_API_BASE_URL=http://car-workshop-api.test/api/v1
-```
-
-Start Next.js:
-
-```powershell
-cd .\car-workshop-cms
-npm run dev
-```
-
-Open `http://localhost:3000`.
-
-To initialize shadcn/ui later:
-
-```powershell
-npx shadcn@latest init
-```
-
-## 7. Run backend
-
-```powershell
-cd .\car-workshop-api
-php artisan serve
-```
-
-The starter health endpoint is:
-
-```text
-GET http://car-workshop-api.test/api/v1/health
-```
-
-Or when using `artisan serve`:
-
-```text
-GET http://127.0.0.1:8000/api/v1/health
-```
-
-## 8. Documentation
-
-The `docs/` folder contains the latest planning documents supplied for this project:
-- `erd.mmd`
-- `state-machine.mmd`
-- `api-contract-business-rules.md`
-- `endpoint-inventory.md`
-- `source/Laravel Code Test (2 Days) - Taksu.docx`
-
-`postman/collection.json` and `postman/environment.json` are starter files. The full public Postman collection must be completed after endpoints are implemented and tested.
-
-## 9. Git
-
-From the workspace root:
-
-```powershell
-git init
-git add .
-git commit -m "chore: initialize car workshop workspace"
-```
-
-The root `.gitignore` excludes backend `.env`, `vendor/`, frontend `.env.local`, `node_modules/`, and `.next/`.
-
-## 10. Current implementation status
-
-| Area | Status |
+| Role | Email |
 |---|---|
-| Workspace / monorepo structure | Starter included |
-| Laravel 13 installation | Created by `bootstrap.ps1` |
-| Next.js 16 installation | Created by `bootstrap.ps1` |
-| JWT package | Installed by `bootstrap.ps1` |
-| MySQL configuration | Template included; local credentials must be confirmed |
-| 14 migrations and seeders | Not implemented yet |
-| Models and relationships | Not implemented yet |
-| 66 REST endpoints | Spec included; implementation pending |
-| Business workflows | Spec included; implementation pending |
-| SMTP notifications | Configuration template included; implementation pending |
-| CMS pages and API integration | Folder structure included; implementation pending |
-| Automated tests | Structure included; implementation pending |
-| Full Postman collection | Starter only; completion pending |
+| Admin | `admin@car-workshop.test` |
+| Car owner | `owner@car-workshop.test` |
+| Car owner | `owner2@car-workshop.test` |
+| Mechanic | `mechanic1@car-workshop.test` |
+| Mechanic | `mechanic2@car-workshop.test` |
 
-Do not treat a directory or a planned endpoint as implemented until the code and tests exist.
+The seeder also creates one repair order at each stage of the workflow, so every screen has data:
+
+| Code | Vehicle | Owner | Status |
+|---|---|---|---|
+| RO-2026-00001 | Toyota Avanza, DK 1234 AB | owner | pending diagnosis |
+| RO-2026-00002 | Honda Brio, DK 5678 CD | owner2 | awaiting approval |
+| RO-2026-00003 | Suzuki Ertiga, DK 9012 EF | owner | completed, after one rework round, with invoice |
+| RO-2026-00004 | Mitsubishi Xpander, DK 3456 GH | owner2 | rework required, open complaint |
+| RO-2026-00005 | Honda Jazz, DK 7890 IJ | owner | in progress (mechanic1 started, mechanic2 assigned) |
+| RO-2026-00006 | Toyota Rush, DK 2468 KL | owner | ready for inspection |
+
+Repair orders 00003 to 00006 are produced by calling the real services (`DemoWorkflowSeeder`), not by inserting rows, so they have consistent jobs, histories and invoices. The seeders can be re-run safely; existing records are skipped.
+
+## Workflow
+
+1. **Intake**: the admin selects or registers the car owner and the vehicle, then opens a repair order (`pending_diagnosis`).
+2. **Proposal**: the admin records the diagnosis, adds services from the catalog and submits the proposal. Prices are copied onto the repair items when they are added, so later catalog changes do not alter a proposal. The owner is emailed.
+3. **Decision**: the owner approves or rejects. Approval creates one regular job per repair item.
+4. **Work**: the admin assigns one or more mechanics to each job and can revoke an assignment. A job is done when every non-revoked assignment is done. The repair order moves to `in_progress` when the first mechanic starts, and to `ready_for_inspection` when all jobs are done.
+5. **Inspection**: the owner reviews every complaint awaiting re-inspection and may add new ones. The API decides the result: any unresolved or new complaint means `not_satisfied`, which sends the order to `rework_required`. The admin then creates rework jobs for the complaints and the cycle repeats.
+6. **Completion**: a satisfied inspection completes the order and issues the invoice from the repair item snapshots.
+
+The admin can cancel a repair order until the first mechanic starts work.
+
+```mermaid
+stateDiagram-v2
+    direction LR
+
+    [*] --> PendingDiagnosis
+
+    state "Pending Diagnosis" as PendingDiagnosis
+    state "Awaiting Approval" as AwaitingApproval
+    state "Approved" as Approved
+    state "Rejected" as Rejected
+    state "In Progress" as InProgress
+    state "Ready for Inspection" as ReadyForInspection
+    state "Rework Required" as ReworkRequired
+    state "Completed" as Completed
+    state "Cancelled" as Cancelled
+
+    PendingDiagnosis --> AwaitingApproval: Admin submits valid proposal
+
+    AwaitingApproval --> Approved: Owner approves proposal and system creates regular Jobs
+    AwaitingApproval --> Rejected: Owner rejects proposal
+
+    Approved --> InProgress: First assigned mechanic starts regular work
+
+    InProgress --> ReadyForInspection: All Jobs done and no open or rework-in-progress complaints
+
+    ReadyForInspection --> Completed: Owner satisfied, all complaints resolved, system issues invoice
+
+    ReadyForInspection --> ReworkRequired: New complaint or unresolved complaint review
+
+    ReworkRequired --> InProgress: First assigned rework mechanic starts work
+
+    PendingDiagnosis --> Cancelled: Admin cancels
+    AwaitingApproval --> Cancelled: Admin cancels before work starts
+    Approved --> Cancelled: Admin cancels before any mechanic starts
+
+    Completed --> [*]
+    Rejected --> [*]
+    Cancelled --> [*]
+```
+
+Complaints move `open → rework_in_progress` (rework job created) `→ awaiting_reinspection` (rework done) `→ resolved` (owner confirms). A complaint the owner marks unresolved stays `awaiting_reinspection` until the admin creates another rework job for it.
+
+## Architecture
+
+### API
+
+- **Request flow**: FormRequest (validation) → controller → service → Eloquent, with responses shaped by API Resources. Controllers do not contain business logic.
+- **Who and when**: policies decide *who* may act (role, ownership, own assignment). Services decide *when* (current state). A wrong role returns 403; a valid actor in the wrong state returns 409 with the reason.
+- **Consistency**: every state change runs in a database transaction and locks rows in one fixed order (repair order → job → assignment) to avoid deadlocks. Each repair order and job status change is recorded in an append-only history table.
+- **Money**: decimal columns, with all arithmetic done in integer cents (`App\Support\Money`). Totals are always computed on the server.
+- **Authentication**: JWT (`php-open-source-saver/jwt-auth`), 24-hour TTL. The role is read from the database on every request, not from the token, so deactivating a user or changing a role takes effect immediately. Logout blacklists the token.
+- **Ownership**: owners and mechanics only see their own records. Another owner's repair order returns 404, not 403, so its existence is not revealed.
+- **Email**: proposal submitted (owner), proposal approved or rejected (admins), mechanic assigned (mechanic), ready for inspection (owner), inspection not satisfied (owner and admins), invoice issued (owner). Emails are sent after the transaction commits.
+
+### Web app
+
+- **No token in the browser**: the browser never holds the JWT. Next.js route handlers act as a backend-for-frontend: login stores the token in an `HttpOnly`, `SameSite=Lax` cookie, and `/api/backend/*` forwards requests to Laravel with the bearer token.
+- **Route protection**: `src/proxy.ts` redirects requests without a session cookie to `/login` before rendering. Each portal layout then confirms the user and role with Laravel (`RoleGate`) and redirects anyone with the wrong role.
+- **Sign-out**: sign-out revokes the token in Laravel, clears the cookie and performs a full page load, so no cached page of the previous user can be reached with the Back button. Other open tabs follow a sign-out.
+- **Portals**:
+  - Admin: master data, a vehicle intake wizard, repair orders and proposals, job assignment and rework, invoices.
+  - Owner: vehicles, proposal approval, inspections, invoices.
+  - Mechanic: assigned jobs with start and complete.
+
+## Database
+
+14 tables: 13 domain tables plus `users`. Laravel's own queue tables are not shown. The framework queue table is renamed to `queue_jobs` because `jobs` is a domain table.
+
+```mermaid
+erDiagram
+    direction LR
+
+    %% ==========================================
+    %% 1. USERS
+    %% ==========================================
+
+    USERS {
+        bigint id PK
+        varchar name
+        varchar email UK
+        varchar password
+        varchar role
+        boolean is_active
+        timestamp email_verified_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ==========================================
+    %% 2. VEHICLES
+    %% ==========================================
+
+    VEHICLES {
+        bigint id PK
+        bigint owner_id FK
+        varchar license_plate UK
+        varchar brand
+        varchar model
+        smallint production_year
+        varchar color
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ==========================================
+    %% 3. SERVICES
+    %% ==========================================
+
+    SERVICES {
+        bigint id PK
+        varchar name UK
+        text description
+        decimal price
+        boolean is_active
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ==========================================
+    %% 4. REPAIR_ORDERS
+    %% ==========================================
+
+    REPAIR_ORDERS {
+        bigint id PK
+        varchar code UK
+        bigint vehicle_id FK
+        bigint created_by_id FK
+        varchar status
+        text diagnosis
+        timestamp received_at
+        timestamp proposal_submitted_at
+        timestamp approved_at
+        timestamp rejected_at
+        timestamp completed_at
+        timestamp cancelled_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ==========================================
+    %% 5. REPAIR_ITEMS
+    %% ==========================================
+
+    REPAIR_ITEMS {
+        bigint id PK
+        bigint repair_order_id FK
+        bigint service_id FK
+        varchar service_name_snapshot
+        text description_snapshot
+        decimal unit_price_snapshot
+        integer quantity
+        decimal subtotal
+        text notes
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ==========================================
+    %% 6. JOBS
+    %% ==========================================
+
+    JOBS {
+        bigint id PK
+        bigint repair_order_id FK
+        bigint repair_item_id FK
+        bigint complaint_id FK
+        bigint created_by_id FK
+        varchar job_code UK
+        varchar job_type
+        varchar title
+        text description
+        varchar status
+        timestamp started_at
+        timestamp completed_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ==========================================
+    %% 7. JOB_ASSIGNMENTS
+    %% ==========================================
+
+    JOB_ASSIGNMENTS {
+        bigint id PK
+        bigint job_id FK
+        bigint mechanic_id FK
+        bigint assigned_by_id FK
+        smallint assignment_round
+        varchar status
+        timestamp assigned_at
+        timestamp started_at
+        timestamp completed_at
+        timestamp revoked_at
+        bigint revoked_by_id FK
+        text revocation_reason
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ==========================================
+    %% 8. INSPECTIONS
+    %% ==========================================
+
+    INSPECTIONS {
+        bigint id PK
+        bigint repair_order_id FK
+        bigint inspected_by_id FK
+        varchar result
+        text notes
+        timestamp inspected_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ==========================================
+    %% 9. COMPLAINTS
+    %% ==========================================
+
+    COMPLAINTS {
+        bigint id PK
+        bigint repair_order_id FK
+        bigint reported_by_id FK
+        varchar complaint_code UK
+        text description
+        varchar status
+        timestamp resolved_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ==========================================
+    %% 10. COMPLAINT_INSPECTION_REVIEWS
+    %% ==========================================
+
+    COMPLAINT_INSPECTION_REVIEWS {
+        bigint id PK
+        bigint complaint_id FK
+        bigint inspection_id FK
+        bigint reviewed_by_id FK
+        varchar result
+        text notes
+        timestamp reviewed_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ==========================================
+    %% 11. INVOICES
+    %% ==========================================
+
+    INVOICES {
+        bigint id PK
+        bigint repair_order_id FK,UK
+        varchar invoice_number UK
+        decimal subtotal
+        decimal total
+        varchar status
+        timestamp issued_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ==========================================
+    %% 12. INVOICE_ITEMS
+    %% ==========================================
+
+    INVOICE_ITEMS {
+        bigint id PK
+        bigint invoice_id FK
+        bigint repair_item_id FK,UK
+        varchar description_snapshot
+        integer quantity
+        decimal unit_price
+        decimal line_total
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ==========================================
+    %% 13. REPAIR_ORDER_STATUS_HISTORIES
+    %% ==========================================
+
+    REPAIR_ORDER_STATUS_HISTORIES {
+        bigint id PK
+        bigint repair_order_id FK
+        bigint changed_by_id FK
+        varchar from_status
+        varchar to_status
+        text notes
+        timestamp changed_at
+        timestamp created_at
+    }
+
+    %% ==========================================
+    %% 14. JOB_STATUS_HISTORIES
+    %% ==========================================
+
+    JOB_STATUS_HISTORIES {
+        bigint id PK
+        bigint job_id FK
+        bigint changed_by_id FK
+        varchar from_status
+        varchar to_status
+        text notes
+        timestamp changed_at
+        timestamp created_at
+    }
+
+    %% ==========================================
+    %% RELATIONSHIPS
+    %% ==========================================
+
+    %% User and Vehicle
+    USERS ||--o{ VEHICLES : owns
+
+    %% User and Repair Order
+    USERS ||--o{ REPAIR_ORDERS : creates
+    VEHICLES ||--o{ REPAIR_ORDERS : receives
+
+    %% Repair Order and Repair Items
+    REPAIR_ORDERS ||--o{ REPAIR_ITEMS : contains
+    SERVICES ||--o{ REPAIR_ITEMS : references
+
+    %% Repair Order and Jobs
+    REPAIR_ORDERS ||--o{ JOBS : contains
+
+    REPAIR_ITEMS o|--o| JOBS : generates_regular_job
+
+    COMPLAINTS o|--o{ JOBS : generates_rework_jobs
+
+    USERS ||--o{ JOBS : creates_job
+
+    %% Job and Mechanic Assignments
+    JOBS ||--o{ JOB_ASSIGNMENTS : has_assignments
+    USERS ||--o{ JOB_ASSIGNMENTS : assigned_as_mechanic
+    USERS ||--o{ JOB_ASSIGNMENTS : assigned_by_admin
+    USERS o|--o{ JOB_ASSIGNMENTS : revokes_assignment
+
+    %% Repair Order and Inspections
+    REPAIR_ORDERS ||--o{ INSPECTIONS : has_inspections
+    USERS ||--o{ INSPECTIONS : performs_inspection
+
+    %% Complaint and Inspection Reviews
+    COMPLAINTS ||--o{ COMPLAINT_INSPECTION_REVIEWS : has_reviews
+    INSPECTIONS ||--o{ COMPLAINT_INSPECTION_REVIEWS : evaluates_complaints
+
+    %% User and Complaint
+    USERS ||--o{ COMPLAINTS : reports
+
+    %% User and Complaint Reviews
+    USERS ||--o{ COMPLAINT_INSPECTION_REVIEWS : reviews
+
+    %% Repair Order and Invoice
+    REPAIR_ORDERS ||--o| INVOICES : generates
+
+    %% Invoice and Invoice Items
+    INVOICES ||--|{ INVOICE_ITEMS : contains
+    REPAIR_ITEMS ||--o| INVOICE_ITEMS : billed_as
+
+    %% Repair Order Status History
+    REPAIR_ORDERS ||--o{ REPAIR_ORDER_STATUS_HISTORIES : tracks
+    USERS o|--o{ REPAIR_ORDER_STATUS_HISTORIES : changes
+
+    %% Job Status History
+    JOBS ||--o{ JOB_STATUS_HISTORIES : tracks
+    USERS o|--o{ JOB_STATUS_HISTORIES : changes
+
+
+    %% ==========================================
+    %% JOB SOURCE RULES
+    %% Regular Job: repair_item_id NOT NULL, complaint_id NULL
+    %% Rework Job: repair_item_id NULL, complaint_id NOT NULL
+    %% The relationships below describe these conditional Job subsets.
+
+    %% ADDITIONAL DATABASE CONSTRAINTS
+    %% ==========================================
+
+    %% JOB_ASSIGNMENTS
+    %% UNIQUE (job_id, mechanic_id, assignment_round)
+
+    %% COMPLAINT_INSPECTION_REVIEWS
+    %% UNIQUE (complaint_id, inspection_id)
+
+    %% JOBS
+    %% Regular: repair_item_id NOT NULL, complaint_id NULL
+    %% Rework: repair_item_id NULL, complaint_id NOT NULL
+
+    %% REWORK INTEGRITY
+    %% jobs.repair_order_id must match complaints.repair_order_id
+
+    %% REGULAR JOB INTEGRITY
+    %% jobs.repair_order_id must match repair_items.repair_order_id
+
+    %% INVOICES
+    %% UNIQUE (repair_order_id)
+    %% API V1 invoice status: issued
+
+    %% INVOICE_ITEMS
+    %% UNIQUE (repair_item_id)
+```
+
+Two composite foreign keys keep data from crossing repair orders. A job's repair item, or its complaint for rework jobs, must belong to the job's own repair order. A check constraint on `jobs` enforces that a regular job has a repair item and a rework job has a complaint.
+
+## API
+
+Base URL: `http://127.0.0.1:8000/api/v1`. There are 66 endpoints, all documented in [`docs/endpoint-inventory.md`](docs/endpoint-inventory.md), with the business rules in [`docs/api-contract-business-rules.md`](docs/api-contract-business-rules.md).
+
+Every response uses the same envelope:
+
+```json
+{ "success": true, "message": "Repair Order retrieved successfully.", "data": { }, "meta": { "current_page": 1, "per_page": 10, "total": 42, "last_page": 5 } }
+```
+
+```json
+{ "success": false, "message": "Invalid state transition", "errors": { "status": ["Only a Repair Order ready for inspection can be inspected."] } }
+```
+
+| Status | Meaning |
+|---|---|
+| 401 | Missing, expired or revoked token |
+| 403 | Authenticated, but the role may not use this endpoint |
+| 404 | Not found, or belongs to another owner or mechanic |
+| 409 | Valid request, but not allowed in the current state |
+| 422 | Validation failed; `errors` holds the messages per field |
+| 429 | Too many login attempts (5 per minute) |
+
+### Postman
+
+Import `postman/collection.json` and `postman/environment.json`, select the **Car Workshop · Local** environment, then run the collection top to bottom with the Collection Runner. It signs in as each role, creates its own master data and takes a new repair order through proposal, approval, assignment, a not-satisfied inspection, rework, a satisfied inspection and the invoice. It then covers the cancel and reject paths and each error status. Every one of the 66 endpoints is called, and each request checks its status code and the key fields of the response.
+
+Public link: **_not published yet: add the link here after publishing the collection_**
+
+Run it against freshly seeded data. Because of the login rate limit, wait a minute between full runs.
+
+## Tests
+
+```bash
+cd car-workshop-api
+php artisan test        # uses in-memory SQLite, no MySQL needed
+```
+
+The feature tests cover authentication and token revocation, role and ownership checks, the error envelope, master data, the full repair order workflow including rework, proposal decisions, assignment start/complete/revoke, invoices and money arithmetic.
+
+The web app has no automated UI tests; `npm run lint` and `npm run build` are the checks there.
+
+## Known limitations
+
+- Emails are sent synchronously after commit. A failed send is logged and not retried; there is no queue worker to run.
+- Timestamps are stored and returned in UTC (ISO 8601). The web app displays them in the browser's time zone.
+- Seeded repair orders have sequential codes (`RO-2026-00001`); orders created in the app get a random suffix (`RO-2026-8YGIIUIGSA`).
+- Accounts are created by the admin only. There is no self-registration or password reset.
+- List endpoints return at most 100 items per page. The mechanic portal shows the latest 100 jobs.

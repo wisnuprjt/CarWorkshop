@@ -99,6 +99,19 @@ class RepairOrderManagementTest extends TestCase
         Mail::assertSent(\App\Mail\RepairOrderEventMail::class, fn ($mail) => $mail->hasTo($this->owner->email));
     }
 
+    public function test_workflow_continues_without_email_when_smtp_credentials_are_missing(): void
+    {
+        config(['mail.mailers.smtp.username' => null, 'mail.mailers.smtp.password' => null]);
+        $repairOrder = $this->repairOrderFor($this->owner, RepairOrderStatus::PENDING_DIAGNOSIS);
+
+        $this->actingAsJwt($this->admin)
+            ->postJson("/api/v1/admin/repair-orders/{$repairOrder->id}/submit-proposal")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'awaiting_approval');
+
+        Mail::assertNothingSent();
+    }
+
     public function test_submitted_proposal_is_locked_for_editing(): void
     {
         $repairOrder = $this->repairOrderFor($this->owner, RepairOrderStatus::AWAITING_APPROVAL);
