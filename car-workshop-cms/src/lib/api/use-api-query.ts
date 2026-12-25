@@ -1,0 +1,37 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { apiRequest } from "@/lib/api/client";
+import { errorText } from "@/lib/utils/format";
+
+type QueryState<T> = { key: string | null; path: string | null; data: T | null; error: string };
+
+/**
+ * Client-side GET through the BFF. Pass `null` to skip the request.
+ * Loading is derived from whether the latest request key has settled, so no state is set synchronously in the effect.
+ * Data for the same path is kept while a reload is in flight to avoid flicker.
+ */
+export function useApiQuery<T>(path: string | null) {
+  const [version, setVersion] = useState(0);
+  const key = path === null ? null : `${path}#${version}`;
+  const [state, setState] = useState<QueryState<T>>({ key: null, path: null, data: null, error: "" });
+
+  useEffect(() => {
+    if (path === null || key === null) return;
+    let cancelled = false;
+    apiRequest<T>(path)
+      .then((data) => { if (!cancelled) setState({ key, path, data, error: "" }); })
+      .catch((error: unknown) => { if (!cancelled) setState({ key, path, data: null, error: errorText(error) }); });
+    return () => { cancelled = true; };
+  }, [path, key]);
+
+  const reload = useCallback(() => setVersion((current) => current + 1), []);
+  const settled = state.key === key;
+
+  return {
+    data: state.path === path ? state.data : null,
+    error: settled ? state.error : "",
+    loading: key !== null && !settled,
+    reload,
+  };
+}

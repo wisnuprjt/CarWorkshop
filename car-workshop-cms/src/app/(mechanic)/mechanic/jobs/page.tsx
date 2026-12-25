@@ -1,5 +1,5 @@
-import { ComingSoon } from "@/components/shared/coming-soon";
+import { MechanicJobs } from "@/features/mechanic/mechanic-jobs";
 
-export default function Page() {
-  return <ComingSoon title="My Jobs" description="View assigned work, start assignments, and mark your work as completed." />;
+export default function MechanicJobsPage() {
+  return <MechanicJobs />;
 }

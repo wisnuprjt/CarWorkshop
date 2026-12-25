@@ -1,5 +1,7 @@
-import { ComingSoon } from "@/components/shared/coming-soon";
+import { Suspense } from "react";
+import { LoadingBlock } from "@/components/ui/feedback";
+import { OwnerInvoices } from "@/features/owner/owner-invoices";
 
-export default function Page() {
-  return <ComingSoon title="My Invoices" description="View invoices issued for your completed repair orders." />;
+export default function OwnerInvoicesPage() {
+  return <Suspense fallback={<LoadingBlock />}><OwnerInvoices /></Suspense>;
 }

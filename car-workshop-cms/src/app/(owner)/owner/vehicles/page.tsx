@@ -1,5 +1,7 @@
-import { ComingSoon } from "@/components/shared/coming-soon";
+import { Suspense } from "react";
+import { LoadingBlock } from "@/components/ui/feedback";
+import { OwnerVehicles } from "@/features/owner/owner-vehicles";
 
-export default function Page() {
-  return <ComingSoon title="My Vehicles" description="View the vehicles registered to your account." />;
+export default function OwnerVehiclesPage() {
+  return <Suspense fallback={<LoadingBlock />}><OwnerVehicles /></Suspense>;
 }

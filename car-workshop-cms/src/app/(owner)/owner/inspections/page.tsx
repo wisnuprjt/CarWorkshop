@@ -1,5 +1,7 @@
-import { ComingSoon } from "@/components/shared/coming-soon";
+import { Suspense } from "react";
+import { LoadingBlock } from "@/components/ui/feedback";
+import { OwnerInspections } from "@/features/owner/owner-inspections";
 
-export default function Page() {
-  return <ComingSoon title="Inspections & Complaints" description="Inspect completed work and review reported complaints." />;
+export default function OwnerInspectionsPage() {
+  return <Suspense fallback={<LoadingBlock />}><OwnerInspections /></Suspense>;
 }
