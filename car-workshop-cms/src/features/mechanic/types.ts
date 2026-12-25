@@ -27,7 +27,7 @@ export type MechanicJob = {
     id: number;
     code: string;
     status: string;
-    vehicle: { id: number; license_plate: string; brand: string; model: string } | null;
+    vehicle: { id: number; license_plate: string; brand: string; model: string; production_year?: number | null; color?: string | null } | null;
   };
   complaint?: { id: number; complaint_code: string; description: string; status: string } | null;
   /** The API returns only this mechanic's non-revoked assignments. */

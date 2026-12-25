@@ -30,6 +30,8 @@ export type JobVehicle = {
   license_plate: string;
   brand: string;
   model: string;
+  production_year?: number | null;
+  color?: string | null;
   owner?: { id: number; name: string } | null;
 };
 

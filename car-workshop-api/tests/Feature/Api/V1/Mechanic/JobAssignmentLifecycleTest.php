@@ -100,6 +100,19 @@ class JobAssignmentLifecycleTest extends TestCase
             ->assertStatus(409);
     }
 
+    public function test_mechanic_job_list_includes_vehicle_year_and_colour(): void
+    {
+        $repairOrder = $this->repairOrderFor(User::factory()->carOwner()->create(), RepairOrderStatus::APPROVED);
+        $repairOrder->vehicle->update(['production_year' => 2020, 'color' => 'White']);
+        $job = $this->regularJobFor($repairOrder, JobStatus::ASSIGNED);
+        $this->assignmentFor($job, $this->mechanicA);
+
+        $this->actingAsJwt($this->mechanicA)->getJson('/api/v1/mechanic/jobs')
+            ->assertOk()
+            ->assertJsonPath('data.0.repair_order.vehicle.production_year', 2020)
+            ->assertJsonPath('data.0.repair_order.vehicle.color', 'White');
+    }
+
     public function test_mechanic_cannot_act_on_another_mechanics_assignment(): void
     {
         $repairOrder = $this->repairOrderFor(User::factory()->carOwner()->create(), RepairOrderStatus::APPROVED);

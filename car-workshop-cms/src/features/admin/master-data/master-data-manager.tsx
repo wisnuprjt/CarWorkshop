@@ -20,6 +20,7 @@ import {
   CarFront,
   X,
 } from "lucide-react";
+import { VehicleIllustration } from "@/components/vehicles/vehicle-illustration";
 import { apiJsonRequest, apiRequest } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type {
@@ -193,7 +194,7 @@ export function MasterDataManager({ resource }: Props) {
       { key: "created", label: "Created", render: (item) => <span className="text-sm text-slate-500">{dateLabel(item.created_at)}</span> },
     ];
     return [
-      { key: "vehicle", label: "Vehicle", render: (item) => <div><p className="font-semibold text-slate-800">{isVehicle(item) ? `${item.brand} ${item.model}` : "—"}</p><p className="mt-0.5 text-xs text-slate-500">{isVehicle(item) ? item.license_plate : ""}</p></div> },
+      { key: "vehicle", label: "Vehicle", render: (item) => <div className="flex items-center gap-3">{isVehicle(item) && <VehicleIllustration vehicle={item} size="sm" />}<div><p className="font-semibold text-slate-800">{isVehicle(item) ? `${item.brand} ${item.model}` : "—"}</p><p className="mt-0.5 text-xs text-slate-500">{isVehicle(item) ? item.license_plate : ""}</p></div></div> },
       { key: "owner", label: "Owner", render: (item) => <div><p className="text-sm text-slate-700">{isVehicle(item) ? item.owner?.name ?? `Owner #${item.owner_id}` : "—"}</p><p className="text-xs text-slate-500">{isVehicle(item) ? item.owner?.email ?? "" : ""}</p></div> },
       { key: "year", label: "Year / Color", render: (item) => <span className="text-sm text-slate-600">{isVehicle(item) ? [item.production_year, item.color].filter(Boolean).join(" · ") || "—" : "—"}</span> },
       { key: "orders", label: "Repair Orders", render: (item) => <span className="text-sm text-slate-600">{isVehicle(item) ? item.repair_orders_count ?? 0 : 0}</span> },

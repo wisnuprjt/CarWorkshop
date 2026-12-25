@@ -27,6 +27,8 @@ class JobResource extends JsonResource
                     'license_plate' => $this->repairOrder->vehicle->license_plate,
                     'brand' => $this->repairOrder->vehicle->brand,
                     'model' => $this->repairOrder->vehicle->model,
+                    'production_year' => $this->repairOrder->vehicle->production_year,
+                    'color' => $this->repairOrder->vehicle->color,
                     'owner' => $this->repairOrder->vehicle->relationLoaded('owner') ? [
                         'id' => $this->repairOrder->vehicle->owner->id,
                         'name' => $this->repairOrder->vehicle->owner->name,

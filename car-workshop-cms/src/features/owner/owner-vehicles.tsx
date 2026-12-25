@@ -6,6 +6,8 @@ import { CarFront } from "lucide-react";
 import { EmptyState, ErrorBanner, LoadingBlock, PageHeader } from "@/components/ui/feedback";
 import { Modal } from "@/components/ui/modal";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { VehicleIllustration } from "@/components/vehicles/vehicle-illustration";
+import { VehicleProfile } from "@/components/vehicles/vehicle-profile";
 import { useApiQuery } from "@/lib/api/use-api-query";
 import { dateLabel } from "@/lib/utils/format";
 import type { ApiListResponse, ApiResourceResponse } from "@/types/api";
@@ -31,7 +33,7 @@ export function OwnerVehicles() {
           {rows.map((vehicle) => (
             <li key={vehicle.id}>
               <button type="button" onClick={() => select(vehicle.id)} className="w-full rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:border-blue-200 hover:shadow-md">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600"><CarFront size={20} /></span>
+                <VehicleIllustration vehicle={vehicle} size="lg" />
                 <p className="mt-4 text-lg font-semibold tracking-wide text-slate-950">{vehicle.license_plate}</p>
                 <p className="text-sm text-slate-600">{vehicle.brand} {vehicle.model}</p>
                 <p className="mt-1 text-xs text-slate-500">{[vehicle.production_year, vehicle.color].filter(Boolean).join(" · ") || "—"}</p>
@@ -55,6 +57,7 @@ function VehicleHistory({ id, onClose }: { id: number; onClose: () => void }) {
     <Modal title={vehicle ? vehicle.license_plate : "Vehicle"} description={vehicle ? `${vehicle.brand} ${vehicle.model} ${vehicle.production_year ?? ""}` : undefined} onClose={onClose}>
       {detail.loading && !vehicle ? <LoadingBlock /> : detail.error ? <ErrorBanner message={detail.error} onRetry={detail.reload} /> : (
         <div className="space-y-3">
+          {vehicle && <VehicleProfile vehicle={vehicle} />}
           <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Repair history</h3>
           {history.length === 0 ? <p className="text-sm text-slate-500">This vehicle has no repair orders yet.</p> : (
             <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">

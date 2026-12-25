@@ -5,6 +5,7 @@ import { CheckCircle2, LoaderCircle, Play, Wrench } from "lucide-react";
 import { EmptyState, ErrorBanner, LoadingBlock, PageHeader, SuccessBanner } from "@/components/ui/feedback";
 import { Modal } from "@/components/ui/modal";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { VehicleIllustration } from "@/components/vehicles/vehicle-illustration";
 import { apiJsonRequest } from "@/lib/api/client";
 import { useApiQuery } from "@/lib/api/use-api-query";
 import { dateTimeLabel, errorText, humanize } from "@/lib/utils/format";
@@ -82,8 +83,14 @@ export function MechanicJobs() {
                   </div>
                   {assignment && <StatusBadge status={assignment.status} />}
                 </div>
-                <p className="mt-2 text-sm text-slate-600">{job.repair_order?.code}{vehicle ? ` · ${vehicle.brand} ${vehicle.model} · ${vehicle.license_plate}` : ""}</p>
-                {job.repair_order?.status && <p className="mt-1 text-xs text-slate-500">Repair Order status: {humanize(job.repair_order.status)}</p>}
+                <div className="mt-3 flex items-center gap-3">
+                  {vehicle && <VehicleIllustration vehicle={vehicle} size="md" />}
+                  <div className="min-w-0">
+                    <p className="text-sm text-slate-600">{job.repair_order?.code}{vehicle ? ` · ${vehicle.brand} ${vehicle.model} · ${vehicle.license_plate}` : ""}</p>
+                    {vehicle && <p className="mt-0.5 text-xs text-slate-500">{[vehicle.production_year, vehicle.color].filter(Boolean).join(" · ") || "Year and colour not recorded"}</p>}
+                    {job.repair_order?.status && <p className="mt-1 text-xs text-slate-500">Repair Order status: {humanize(job.repair_order.status)}</p>}
+                  </div>
+                </div>
                 {job.description && <p className="mt-2 whitespace-pre-line text-sm text-slate-600">{job.description}</p>}
                 {job.complaint && (
                   <div className="mt-3 rounded-xl bg-orange-50 px-3 py-2 text-sm text-orange-900">

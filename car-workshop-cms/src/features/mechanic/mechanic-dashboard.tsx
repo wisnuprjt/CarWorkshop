@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, CheckCircle2, Clock3, Wrench, type LucideIcon } from "lucide-react";
 import { EmptyState, ErrorBanner, LoadingBlock, PageHeader } from "@/components/ui/feedback";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { VehicleIllustration } from "@/components/vehicles/vehicle-illustration";
 import { useApiQuery } from "@/lib/api/use-api-query";
 import { humanize } from "@/lib/utils/format";
 import type { ApiListResponse } from "@/types/api";
@@ -54,9 +55,12 @@ export function MechanicDashboard() {
                 {upNext.map((job) => (
                   <li key={job.id}>
                     <Link href="/mechanic/jobs" className="flex items-center justify-between gap-3 px-5 py-3 hover:bg-slate-50">
-                      <div>
+                      <div className="flex min-w-0 items-center gap-3">
+                        {job.repair_order?.vehicle && <VehicleIllustration vehicle={job.repair_order.vehicle} size="sm" />}
+                        <div className="min-w-0">
                         <p className="text-sm font-semibold text-slate-900">{job.title}</p>
                         <p className="text-xs text-slate-500">{job.job_code} · {humanize(job.job_type)} · {job.repair_order?.code} · {job.repair_order?.vehicle?.license_plate}</p>
+                        </div>
                       </div>
                       <StatusBadge status={currentAssignment(job)?.status ?? job.status} />
                     </Link>

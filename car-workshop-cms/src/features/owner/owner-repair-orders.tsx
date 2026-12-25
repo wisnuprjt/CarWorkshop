@@ -7,6 +7,8 @@ import { Check, ChevronLeft, ChevronRight, ClipboardCheck, LoaderCircle, X } fro
 import { EmptyState, ErrorBanner, LoadingBlock, PageHeader, SuccessBanner } from "@/components/ui/feedback";
 import { Modal } from "@/components/ui/modal";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { VehicleIllustration } from "@/components/vehicles/vehicle-illustration";
+import { VehicleProfile } from "@/components/vehicles/vehicle-profile";
 import { apiJsonRequest } from "@/lib/api/client";
 import { useApiQuery } from "@/lib/api/use-api-query";
 import { dateLabel, dateTimeLabel, errorText, humanize, money } from "@/lib/utils/format";
@@ -52,12 +54,17 @@ export function OwnerRepairOrders() {
               {rows.map((order) => (
                 <li key={order.id}>
                   <button type="button" onClick={() => select(order.id)} className={`w-full rounded-2xl border bg-white p-4 text-left transition hover:border-blue-200 ${selectedId === order.id ? "border-blue-500 ring-2 ring-blue-100" : "border-slate-200"}`}>
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="font-semibold text-slate-900">{order.code}</p>
-                      <StatusBadge status={order.status} />
+                    <div className="flex items-start gap-3">
+                      {order.vehicle && <VehicleIllustration vehicle={order.vehicle} size="sm" />}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="font-semibold text-slate-900">{order.code}</p>
+                          <StatusBadge status={order.status} />
+                        </div>
+                        <p className="mt-1 text-sm text-slate-600">{order.vehicle ? `${order.vehicle.brand} ${order.vehicle.model} · ${order.vehicle.license_plate}` : "—"}</p>
+                        <p className="mt-1 text-xs text-slate-500">Received {dateLabel(order.received_at)}{order.proposal_total && Number(order.proposal_total) > 0 ? ` · ${money(order.proposal_total)}` : ""}</p>
+                      </div>
                     </div>
-                    <p className="mt-1 text-sm text-slate-600">{order.vehicle ? `${order.vehicle.brand} ${order.vehicle.model} · ${order.vehicle.license_plate}` : "—"}</p>
-                    <p className="mt-1 text-xs text-slate-500">Received {dateLabel(order.received_at)}{order.proposal_total && Number(order.proposal_total) > 0 ? ` · ${money(order.proposal_total)}` : ""}</p>
                   </button>
                 </li>
               ))}
@@ -126,11 +133,12 @@ function RepairOrderDetail({ id, onClose, onChanged }: { id: number; onClose: ()
             <h2 className="text-xl font-semibold text-slate-950">{order.code}</h2>
             <StatusBadge status={order.status} />
           </div>
-          {order.vehicle && <p className="mt-1 text-sm text-slate-600">{order.vehicle.brand} {order.vehicle.model} {order.vehicle.production_year ?? ""} · {order.vehicle.license_plate}</p>}
           <p className="mt-1 text-xs text-slate-500">Received {dateTimeLabel(order.received_at)}</p>
         </div>
         <button type="button" onClick={onClose} aria-label="Close detail" className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"><X size={18} /></button>
       </header>
+
+      {order.vehicle && <VehicleProfile vehicle={order.vehicle} details={[{ label: "Repair Order", value: order.code }]} />}
 
       {success && <SuccessBanner message={success} />}
       {detail.error && <ErrorBanner message={detail.error} onRetry={detail.reload} />}
