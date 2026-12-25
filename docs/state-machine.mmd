@@ -1,0 +1,38 @@
+
+stateDiagram-v2
+    direction LR
+
+    [*] --> PendingDiagnosis
+
+    state "Pending Diagnosis" as PendingDiagnosis
+    state "Awaiting Approval" as AwaitingApproval
+    state "Approved" as Approved
+    state "Rejected" as Rejected
+    state "In Progress" as InProgress
+    state "Ready for Inspection" as ReadyForInspection
+    state "Rework Required" as ReworkRequired
+    state "Completed" as Completed
+    state "Cancelled" as Cancelled
+
+    PendingDiagnosis --> AwaitingApproval: Admin submits valid proposal
+
+    AwaitingApproval --> Approved: Owner approves proposal and system creates regular Jobs
+    AwaitingApproval --> Rejected: Owner rejects proposal
+
+    Approved --> InProgress: First assigned mechanic starts regular work
+
+    InProgress --> ReadyForInspection: All Jobs done and no open or rework-in-progress complaints
+
+    ReadyForInspection --> Completed: Owner satisfied, all complaints resolved, system issues invoice
+
+    ReadyForInspection --> ReworkRequired: New complaint or unresolved complaint review
+
+    ReworkRequired --> InProgress: First assigned rework mechanic starts work
+
+    PendingDiagnosis --> Cancelled: Admin cancels
+    AwaitingApproval --> Cancelled: Admin cancels before work starts
+    Approved --> Cancelled: Admin cancels before any mechanic starts
+
+    Completed --> [*]
+    Rejected --> [*]
+    Cancelled --> [*]

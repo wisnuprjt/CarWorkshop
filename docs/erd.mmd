@@ -1,0 +1,331 @@
+
+erDiagram
+    direction LR
+
+    %% ==========================================
+    %% 1. USERS
+    %% ==========================================
+
+    USERS {
+        bigint id PK
+        varchar name
+        varchar email UK
+        varchar password
+        varchar role
+        boolean is_active
+        timestamp email_verified_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ==========================================
+    %% 2. VEHICLES
+    %% ==========================================
+
+    VEHICLES {
+        bigint id PK
+        bigint owner_id FK
+        varchar license_plate UK
+        varchar brand
+        varchar model
+        smallint production_year
+        varchar color
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ==========================================
+    %% 3. SERVICES
+    %% ==========================================
+
+    SERVICES {
+        bigint id PK
+        varchar name UK
+        text description
+        decimal price
+        boolean is_active
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ==========================================
+    %% 4. REPAIR_ORDERS
+    %% ==========================================
+
+    REPAIR_ORDERS {
+        bigint id PK
+        varchar code UK
+        bigint vehicle_id FK
+        bigint created_by_id FK
+        varchar status
+        text diagnosis
+        timestamp received_at
+        timestamp proposal_submitted_at
+        timestamp approved_at
+        timestamp rejected_at
+        timestamp completed_at
+        timestamp cancelled_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ==========================================
+    %% 5. REPAIR_ITEMS
+    %% ==========================================
+
+    REPAIR_ITEMS {
+        bigint id PK
+        bigint repair_order_id FK
+        bigint service_id FK
+        varchar service_name_snapshot
+        text description_snapshot
+        decimal unit_price_snapshot
+        integer quantity
+        decimal subtotal
+        text notes
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ==========================================
+    %% 6. JOBS
+    %% ==========================================
+
+    JOBS {
+        bigint id PK
+        bigint repair_order_id FK
+        bigint repair_item_id FK
+        bigint complaint_id FK
+        bigint created_by_id FK
+        varchar job_code UK
+        varchar job_type
+        varchar title
+        text description
+        varchar status
+        timestamp started_at
+        timestamp completed_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ==========================================
+    %% 7. JOB_ASSIGNMENTS
+    %% ==========================================
+
+    JOB_ASSIGNMENTS {
+        bigint id PK
+        bigint job_id FK
+        bigint mechanic_id FK
+        bigint assigned_by_id FK
+        smallint assignment_round
+        varchar status
+        timestamp assigned_at
+        timestamp started_at
+        timestamp completed_at
+        timestamp revoked_at
+        bigint revoked_by_id FK
+        text revocation_reason
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ==========================================
+    %% 8. INSPECTIONS
+    %% ==========================================
+
+    INSPECTIONS {
+        bigint id PK
+        bigint repair_order_id FK
+        bigint inspected_by_id FK
+        varchar result
+        text notes
+        timestamp inspected_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ==========================================
+    %% 9. COMPLAINTS
+    %% ==========================================
+
+    COMPLAINTS {
+        bigint id PK
+        bigint repair_order_id FK
+        bigint reported_by_id FK
+        varchar complaint_code UK
+        text description
+        varchar status
+        timestamp resolved_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ==========================================
+    %% 10. COMPLAINT_INSPECTION_REVIEWS
+    %% ==========================================
+
+    COMPLAINT_INSPECTION_REVIEWS {
+        bigint id PK
+        bigint complaint_id FK
+        bigint inspection_id FK
+        bigint reviewed_by_id FK
+        varchar result
+        text notes
+        timestamp reviewed_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ==========================================
+    %% 11. INVOICES
+    %% ==========================================
+
+    INVOICES {
+        bigint id PK
+        bigint repair_order_id FK,UK
+        varchar invoice_number UK
+        decimal subtotal
+        decimal total
+        varchar status
+        timestamp issued_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ==========================================
+    %% 12. INVOICE_ITEMS
+    %% ==========================================
+
+    INVOICE_ITEMS {
+        bigint id PK
+        bigint invoice_id FK
+        bigint repair_item_id FK,UK
+        varchar description_snapshot
+        integer quantity
+        decimal unit_price
+        decimal line_total
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ==========================================
+    %% 13. REPAIR_ORDER_STATUS_HISTORIES
+    %% ==========================================
+
+    REPAIR_ORDER_STATUS_HISTORIES {
+        bigint id PK
+        bigint repair_order_id FK
+        bigint changed_by_id FK
+        varchar from_status
+        varchar to_status
+        text notes
+        timestamp changed_at
+        timestamp created_at
+    }
+
+    %% ==========================================
+    %% 14. JOB_STATUS_HISTORIES
+    %% ==========================================
+
+    JOB_STATUS_HISTORIES {
+        bigint id PK
+        bigint job_id FK
+        bigint changed_by_id FK
+        varchar from_status
+        varchar to_status
+        text notes
+        timestamp changed_at
+        timestamp created_at
+    }
+
+    %% ==========================================
+    %% RELATIONSHIPS
+    %% ==========================================
+
+    %% User and Vehicle
+    USERS ||--o{ VEHICLES : owns
+
+    %% User and Repair Order
+    USERS ||--o{ REPAIR_ORDERS : creates
+    VEHICLES ||--o{ REPAIR_ORDERS : receives
+
+    %% Repair Order and Repair Items
+    REPAIR_ORDERS ||--o{ REPAIR_ITEMS : contains
+    SERVICES ||--o{ REPAIR_ITEMS : references
+
+    %% Repair Order and Jobs
+    REPAIR_ORDERS ||--o{ JOBS : contains
+
+    REPAIR_ITEMS o|--o| JOBS : generates_regular_job
+
+    COMPLAINTS o|--o{ JOBS : generates_rework_jobs
+
+    USERS ||--o{ JOBS : creates_job
+
+    %% Job and Mechanic Assignments
+    JOBS ||--o{ JOB_ASSIGNMENTS : has_assignments
+    USERS ||--o{ JOB_ASSIGNMENTS : assigned_as_mechanic
+    USERS ||--o{ JOB_ASSIGNMENTS : assigned_by_admin
+    USERS o|--o{ JOB_ASSIGNMENTS : revokes_assignment
+
+    %% Repair Order and Inspections
+    REPAIR_ORDERS ||--o{ INSPECTIONS : has_inspections
+    USERS ||--o{ INSPECTIONS : performs_inspection
+
+    %% Complaint and Inspection Reviews
+    COMPLAINTS ||--o{ COMPLAINT_INSPECTION_REVIEWS : has_reviews
+    INSPECTIONS ||--o{ COMPLAINT_INSPECTION_REVIEWS : evaluates_complaints
+
+    %% User and Complaint
+    USERS ||--o{ COMPLAINTS : reports
+
+    %% User and Complaint Reviews
+    USERS ||--o{ COMPLAINT_INSPECTION_REVIEWS : reviews
+
+    %% Repair Order and Invoice
+    REPAIR_ORDERS ||--o| INVOICES : generates
+
+    %% Invoice and Invoice Items
+    INVOICES ||--|{ INVOICE_ITEMS : contains
+    REPAIR_ITEMS ||--o| INVOICE_ITEMS : billed_as
+
+    %% Repair Order Status History
+    REPAIR_ORDERS ||--o{ REPAIR_ORDER_STATUS_HISTORIES : tracks
+    USERS o|--o{ REPAIR_ORDER_STATUS_HISTORIES : changes
+
+    %% Job Status History
+    JOBS ||--o{ JOB_STATUS_HISTORIES : tracks
+    USERS o|--o{ JOB_STATUS_HISTORIES : changes
+
+
+    %% ==========================================
+    %% JOB SOURCE RULES
+    %% Regular Job: repair_item_id NOT NULL, complaint_id NULL
+    %% Rework Job: repair_item_id NULL, complaint_id NOT NULL
+    %% The relationships below describe these conditional Job subsets.
+
+    %% ADDITIONAL DATABASE CONSTRAINTS
+    %% ==========================================
+
+    %% JOB_ASSIGNMENTS
+    %% UNIQUE (job_id, mechanic_id, assignment_round)
+
+    %% COMPLAINT_INSPECTION_REVIEWS
+    %% UNIQUE (complaint_id, inspection_id)
+
+    %% JOBS
+    %% Regular: repair_item_id NOT NULL, complaint_id NULL
+    %% Rework: repair_item_id NULL, complaint_id NOT NULL
+
+    %% REWORK INTEGRITY
+    %% jobs.repair_order_id must match complaints.repair_order_id
+
+    %% REGULAR JOB INTEGRITY
+    %% jobs.repair_order_id must match repair_items.repair_order_id
+
+    %% INVOICES
+    %% UNIQUE (repair_order_id)
+    %% API V1 invoice status: issued
+
+    %% INVOICE_ITEMS
+    %% UNIQUE (repair_item_id)

@@ -1,0 +1,27 @@
+# Laravel
+/car-workshop-api/.env
+/car-workshop-api/.env.backup
+/car-workshop-api/vendor/
+/car-workshop-api/storage/*.key
+/car-workshop-api/storage/framework/cache/*
+/car-workshop-api/storage/framework/sessions/*
+/car-workshop-api/storage/framework/views/*
+/car-workshop-api/bootstrap/cache/*.php
+/car-workshop-api/.phpunit.cache/
+/car-workshop-api/phpunit.xml.bak
+
+# Next.js
+/car-workshop-cms/.env.local
+/car-workshop-cms/.env.*.local
+/car-workshop-cms/node_modules/
+/car-workshop-cms/.next/
+/car-workshop-cms/out/
+/car-workshop-cms/build/
+/car-workshop-cms/coverage/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
