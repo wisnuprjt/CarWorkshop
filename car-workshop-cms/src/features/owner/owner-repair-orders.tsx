@@ -148,7 +148,7 @@ function RepairOrderDetail({ id, onClose, onChanged }: { id: number; onClose: ()
           <p className="text-sm text-amber-900">The workshop submitted a service proposal. Approve it to start the repair, or reject it.</p>
           <div className="flex shrink-0 gap-2">
             <button type="button" onClick={() => setDialog("reject")} className="rounded-xl border border-rose-200 bg-white px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50">Reject</button>
-            <button type="button" onClick={() => setDialog("approve")} className="inline-flex items-center gap-1 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"><Check size={16} />Approve</button>
+            <button type="button" onClick={() => setDialog("approve")} className="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"><Check size={16} />Approve</button>
           </div>
         </div>
       )}
@@ -277,7 +277,7 @@ function DecisionDialog({ mode, order, onClose, onDone }: { mode: "approve" | "r
         {error && <ErrorBanner message={error} />}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="rounded-xl px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100">Cancel</button>
-          <button type="submit" disabled={submitting} className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-white disabled:opacity-60 ${isReject ? "bg-rose-600 hover:bg-rose-700" : "bg-blue-600 hover:bg-blue-700"}`}>
+          <button type="submit" disabled={submitting} className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-white disabled:opacity-60 ${isReject ? "bg-rose-600 hover:bg-rose-700" : "bg-slate-900 hover:bg-slate-800"}`}>
             {submitting && <LoaderCircle size={16} className="animate-spin" />}{isReject ? "Reject proposal" : "Approve proposal"}
           </button>
         </div>

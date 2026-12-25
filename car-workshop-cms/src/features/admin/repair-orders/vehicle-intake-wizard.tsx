@@ -276,7 +276,7 @@ export function VehicleIntakeWizard({ onClose, onCreated }: { onClose: () => voi
                 </div>
                 {(owners.data?.meta?.total ?? 0) > OWNER_PAGE_SIZE && <p className="text-xs text-slate-500">Showing the first {OWNER_PAGE_SIZE} of {owners.data?.meta?.total} matches. Type to narrow the list.</p>}
                 <div className="flex justify-end border-t border-slate-100 pt-4">
-                  <button type="button" disabled={!owner} onClick={() => setStep(2)} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">Continue <ArrowRight size={16} /></button>
+                  <button type="button" disabled={!owner} onClick={() => setStep(2)} className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50">Continue <ArrowRight size={16} /></button>
                 </div>
               </div>
             ) : (
@@ -288,7 +288,7 @@ export function VehicleIntakeWizard({ onClose, onCreated }: { onClose: () => voi
                 <p className="text-xs text-slate-500">Share the temporary password with the customer so they can sign in to the customer portal.</p>
                 <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
                   <button type="button" onClick={() => { setOwnerMode("existing"); setOwnerFailure(null); }} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50">Cancel</button>
-                  <button type="submit" disabled={busy} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">{busy ? <LoaderCircle size={16} className="animate-spin" /> : <Plus size={16} />}Register & continue</button>
+                  <button type="submit" disabled={busy} className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50">{busy ? <LoaderCircle size={16} className="animate-spin" /> : <Plus size={16} />}Register & continue</button>
                 </div>
               </form>
             )}
@@ -331,7 +331,7 @@ export function VehicleIntakeWizard({ onClose, onCreated }: { onClose: () => voi
                 )}
                 <div className="flex justify-between gap-2 border-t border-slate-100 pt-4">
                   <button type="button" onClick={() => setStep(1)} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50"><ArrowLeft size={16} />Back</button>
-                  <button type="button" disabled={!vehicle} onClick={() => setStep(3)} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">Continue <ArrowRight size={16} /></button>
+                  <button type="button" disabled={!vehicle} onClick={() => setStep(3)} className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50">Continue <ArrowRight size={16} /></button>
                 </div>
               </div>
             ) : (
@@ -348,7 +348,7 @@ export function VehicleIntakeWizard({ onClose, onCreated }: { onClose: () => voi
                 </div>
                 <div className="flex justify-between gap-2 border-t border-slate-100 pt-4">
                   <button type="button" onClick={() => { setVehicleMode("existing"); setVehicleFailure(null); }} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50">Cancel</button>
-                  <button type="submit" disabled={busy} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">{busy ? <LoaderCircle size={16} className="animate-spin" /> : <Plus size={16} />}Register & continue</button>
+                  <button type="submit" disabled={busy} className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50">{busy ? <LoaderCircle size={16} className="animate-spin" /> : <Plus size={16} />}Register & continue</button>
                 </div>
               </form>
             )}
@@ -370,7 +370,7 @@ export function VehicleIntakeWizard({ onClose, onCreated }: { onClose: () => voi
             <p className="text-xs text-slate-500">Repair items and the service proposal are added after the Repair Order is created.</p>
             <div className="flex justify-between gap-2 border-t border-slate-100 pt-4">
               <button type="button" onClick={() => setStep(2)} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50"><ArrowLeft size={16} />Back</button>
-              <button type="submit" disabled={!intake.received_at} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">Review <ArrowRight size={16} /></button>
+              <button type="submit" disabled={!intake.received_at} className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50">Review <ArrowRight size={16} /></button>
             </div>
           </form>
         )}
@@ -405,7 +405,7 @@ export function VehicleIntakeWizard({ onClose, onCreated }: { onClose: () => voi
             </SummaryCard>
             <div className="flex flex-col-reverse justify-between gap-2 border-t border-slate-100 pt-4 sm:flex-row">
               <button type="button" disabled={busy} onClick={() => setStep(3)} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50"><ArrowLeft size={16} />Back to edit</button>
-              <button type="button" disabled={busy} onClick={createRepairOrder} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">{busy ? <LoaderCircle size={16} className="animate-spin" /> : <Check size={16} />}{intakeFailure ? "Retry: Create Repair Order" : "Create Repair Order"}</button>
+              <button type="button" disabled={busy} onClick={createRepairOrder} className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50">{busy ? <LoaderCircle size={16} className="animate-spin" /> : <Check size={16} />}{intakeFailure ? "Retry: Create Repair Order" : "Create Repair Order"}</button>
             </div>
           </section>
         )}

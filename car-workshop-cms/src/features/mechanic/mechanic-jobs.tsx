@@ -60,7 +60,7 @@ export function MechanicJobs() {
         {TABS.map((item) => {
           const count = all.filter((job) => item.matches(currentAssignment(job)?.status)).length;
           return (
-            <button key={item.value} type="button" role="tab" aria-selected={tab === item.value} onClick={() => setTab(item.value)} className={`rounded-lg px-3 py-1.5 text-sm font-medium ${tab === item.value ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-50"}`}>
+            <button key={item.value} type="button" role="tab" aria-selected={tab === item.value} onClick={() => setTab(item.value)} className={`rounded-lg px-3 py-1.5 text-sm font-medium ${tab === item.value ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-50"}`}>
               {item.label} <span className="ml-1 opacity-70">{count}</span>
             </button>
           );
@@ -106,7 +106,7 @@ export function MechanicJobs() {
                 </dl>
                 <div className="mt-4 flex justify-end gap-2 border-t border-slate-100 pt-4">
                   {assignment?.status === "assigned" && (
-                    <button type="button" disabled={busyId === assignment.id} onClick={() => void start(job)} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60">
+                    <button type="button" disabled={busyId === assignment.id} onClick={() => void start(job)} className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60">
                       {busyId === assignment.id ? <LoaderCircle size={16} className="animate-spin" /> : <Play size={16} />}Start job
                     </button>
                   )}

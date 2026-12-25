@@ -147,7 +147,7 @@ export function ComplaintReworkPanel({ refreshKey, onCreated }: { refreshKey: nu
               <label className="block"><span className="mb-1 block text-xs font-medium text-slate-600">Job title *</span><input required maxLength={150} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Re-tighten rear wheel bolts" className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-blue-400" /></label>
               <label className="block"><span className="mb-1 block text-xs font-medium text-slate-600">Description</span><textarea rows={3} maxLength={10000} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Describe the corrective work..." className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-blue-400" /></label>
               {formError && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-700">{formError}</div>}
-              <button type="submit" disabled={saving || !title.trim()} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2.5 text-xs font-semibold text-white disabled:opacity-50">{saving ? <LoaderCircle size={14} className="animate-spin" /> : <Plus size={14} />} Create Rework Job</button>
+              <button type="submit" disabled={saving || !title.trim()} className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-3 py-2.5 text-xs font-semibold text-white disabled:opacity-50">{saving ? <LoaderCircle size={14} className="animate-spin" /> : <Plus size={14} />} Create Rework Job</button>
             </form>
           </div>
           <div className="rounded-xl border border-slate-200 p-4">

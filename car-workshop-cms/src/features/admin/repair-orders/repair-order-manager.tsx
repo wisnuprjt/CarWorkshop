@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   AlertCircle,
   ArrowRight,
@@ -21,6 +21,9 @@ import {
 } from "lucide-react";
 import { VehicleIllustration } from "@/components/vehicles/vehicle-illustration";
 import { VehicleProfile } from "@/components/vehicles/vehicle-profile";
+import { Modal } from "@/components/ui/modal";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { PageHeader } from "@/components/ui/feedback";
 import { apiJsonRequest, apiRequest } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { useLiveRefresh } from "@/lib/api/use-live-refresh";
@@ -58,7 +61,7 @@ function errorText(error: unknown): string {
 function money(value: string | number | null | undefined): string {
   const amount = Number(value ?? 0);
   if (!Number.isFinite(amount)) return "—";
-  return new Intl.NumberFormat("en-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(amount);
+  return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(amount);
 }
 
 function dateLabel(value?: string | null): string {
@@ -71,38 +74,8 @@ function humanize(value: string): string {
   return value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-function statusClass(status: string): string {
-  const styles: Record<string, string> = {
-    pending_diagnosis: "bg-slate-100 text-slate-700",
-    awaiting_approval: "bg-amber-50 text-amber-700",
-    approved: "bg-blue-50 text-blue-700",
-    in_progress: "bg-indigo-50 text-indigo-700",
-    ready_for_inspection: "bg-emerald-50 text-emerald-700",
-    rework_required: "bg-orange-50 text-orange-700",
-    completed: "bg-green-50 text-green-700",
-    rejected: "bg-rose-50 text-rose-700",
-    cancelled: "bg-slate-100 text-slate-500",
-  };
-  return styles[status] ?? "bg-slate-100 text-slate-600";
-}
 
-function StatusBadge({ status }: { status: string }) {
-  return <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${statusClass(status)}`}>{humanize(status)}</span>;
-}
 
-function Modal({ title, description, onClose, children, wide = false }: { title: string; description?: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/40 p-0 backdrop-blur-sm sm:items-center sm:p-5" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section role="dialog" aria-modal="true" aria-label={title} className={`max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl ${wide ? "max-w-4xl" : "max-w-xl"}`}>
-        <div className="sticky top-0 z-10 flex items-start justify-between border-b border-slate-100 bg-white px-5 py-4 sm:px-6">
-          <div><h2 className="text-lg font-semibold text-slate-950">{title}</h2>{description && <p className="mt-1 text-sm text-slate-500">{description}</p>}</div>
-          <button type="button" onClick={onClose} aria-label="Close dialog" className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"><X size={18} /></button>
-        </div>
-        <div className="p-5 sm:p-6">{children}</div>
-      </section>
-    </div>
-  );
-}
 
 export function RepairOrderManager() {
   const [rows, setRows] = useState<RepairOrderRecord[]>([]);
@@ -328,10 +301,12 @@ export function RepairOrderManager() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div><p className="text-sm font-medium text-blue-600">Workshop Operations</p><h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-950">Repair Orders</h1><p className="mt-1 text-sm text-slate-500">Receive vehicles, record diagnoses, prepare service proposals, and monitor repair progress.</p></div>
-        <button type="button" onClick={openCreate} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"><Plus size={17} /> Create Repair Order</button>
-      </div>
+      <PageHeader
+        eyebrow="Operations"
+        title="Repair Orders"
+        description="Receive a vehicle, record the diagnosis, send the service proposal to its owner and follow the repair through to inspection."
+        action={<button type="button" onClick={openCreate} className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-slate-800"><Plus size={16} /> New repair order</button>}
+      />
       {createdNotice && <div role="status" className="flex items-start justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><span className="flex items-start gap-2"><Check size={16} className="mt-0.5 shrink-0" />{createdNotice}</span><button type="button" onClick={() => setCreatedNotice("")} aria-label="Dismiss" className="rounded p-0.5 text-emerald-700 hover:bg-emerald-100"><X size={14} /></button></div>}
 
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_220px]">
@@ -343,8 +318,8 @@ export function RepairOrderManager() {
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4"><div><h2 className="text-sm font-semibold text-slate-900">All Repair Orders</h2><p className="mt-1 text-xs text-slate-500">{meta.total} records · Select a row to manage its draft and proposal.</p></div><button type="button" onClick={refresh} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label="Refresh repair orders"><RefreshCw size={16} /></button></div>
-        <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left"><thead className="bg-slate-50"><tr>{["Repair Order", "Vehicle", "Car Owner", "Received", "Status", ""].map((heading) => <th key={heading} className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{heading}</th>)}</tr></thead><tbody className="divide-y divide-slate-100">
-          {loading ? <tr><td colSpan={6} className="px-5 py-14 text-center text-sm text-slate-500"><LoaderCircle className="mr-2 inline animate-spin" size={17} />Loading repair orders...</td></tr> : filteredRows.length === 0 ? <tr><td colSpan={6} className="px-5 py-14 text-center"><div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-slate-500"><ClipboardList size={19} /></div><p className="mt-3 text-sm font-medium text-slate-700">No Repair Orders found</p><p className="mt-1 text-xs text-slate-500">Create a new Repair Order or adjust your search and filters.</p></td></tr> : filteredRows.map((row) => <tr key={row.id} className="transition hover:bg-slate-50/70"><td className="px-5 py-4"><p className="text-sm font-semibold text-slate-800">{row.code}</p><p className="mt-0.5 text-xs text-slate-400">ID #{row.id}</p></td><td className="px-5 py-4"><div className="flex items-center gap-3">{row.vehicle && <VehicleIllustration vehicle={row.vehicle} size="sm" />}<div><p className="text-sm font-medium text-slate-700">{row.vehicle ? `${row.vehicle.brand} ${row.vehicle.model}` : "Vehicle details unavailable"}</p><p className="mt-0.5 text-xs text-slate-500">{row.vehicle?.license_plate ?? "—"}</p></div></div></td><td className="px-5 py-4 text-sm text-slate-600">{row.vehicle?.owner?.name ?? "—"}</td><td className="px-5 py-4 text-sm text-slate-500">{dateLabel(row.received_at)}</td><td className="px-5 py-4"><StatusBadge status={row.status} /></td><td className="px-5 py-4 text-right"><button type="button" onClick={() => openDetails(row.id)} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-50">Manage <ArrowRight size={14} /></button></td></tr>)}
+        <div className="overflow-x-auto"><table className="w-full min-w-[900px] text-left"><thead className="bg-slate-50"><tr>{["Repair Order", "Vehicle", "Car Owner", "Received", "Status", ""].map((heading) => <th key={heading} className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{heading}</th>)}</tr></thead><tbody className="divide-y divide-slate-100">
+          {loading ? <tr><td colSpan={6} className="px-5 py-14 text-center text-sm text-slate-500"><LoaderCircle className="mr-2 inline animate-spin" size={17} />Loading repair orders...</td></tr> : filteredRows.length === 0 ? <tr><td colSpan={6} className="px-5 py-14 text-center"><div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-slate-500"><ClipboardList size={19} /></div><p className="mt-3 text-sm font-medium text-slate-700">No Repair Orders found</p><p className="mt-1 text-xs text-slate-500">Create a new Repair Order or adjust your search and filters.</p></td></tr> : filteredRows.map((row) => <tr key={row.id} className="transition hover:bg-slate-50/70"><td className="px-5 py-4"><p className="whitespace-nowrap text-sm font-semibold text-slate-800">{row.code}</p><p className="mt-0.5 text-xs text-slate-400">ID #{row.id}</p></td><td className="px-5 py-4"><div className="flex items-center gap-3">{row.vehicle && <VehicleIllustration vehicle={row.vehicle} size="sm" />}<div className="whitespace-nowrap"><p className="text-sm font-medium text-slate-700">{row.vehicle ? `${row.vehicle.brand} ${row.vehicle.model}` : "Vehicle details unavailable"}</p><p className="mt-0.5 text-xs text-slate-500">{row.vehicle?.license_plate ?? "—"}</p></div></div></td><td className="px-5 py-4 text-sm text-slate-600">{row.vehicle?.owner?.name ?? "—"}</td><td className="whitespace-nowrap px-5 py-4 text-sm text-slate-500">{dateLabel(row.received_at)}</td><td className="px-5 py-4"><StatusBadge status={row.status} /></td><td className="px-5 py-4 text-right"><button type="button" onClick={() => openDetails(row.id)} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-50">Manage <ArrowRight size={14} /></button></td></tr>)}
         </tbody></table></div>
         <div className="flex flex-col gap-3 border-t border-slate-100 px-5 py-3 sm:flex-row sm:items-center sm:justify-between"><p className="text-xs text-slate-500">Page {meta.current_page} of {Math.max(meta.last_page, 1)} · {meta.total} total</p><div className="flex gap-2"><button type="button" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 disabled:opacity-40"><ChevronLeft size={14} /> Previous</button><button type="button" disabled={page >= meta.last_page} onClick={() => setPage((value) => value + 1)} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 disabled:opacity-40">Next <ChevronRight size={14} /></button></div></div>
       </section>
@@ -359,12 +334,12 @@ export function RepairOrderManager() {
 
           <section className="rounded-xl border border-slate-200 p-4"><div className="mb-3 flex items-center gap-2"><Wrench size={17} className="text-blue-600"/><h3 className="text-sm font-semibold text-slate-900">Diagnosis</h3></div><form onSubmit={(event) => void saveDiagnosis(event)} className="space-y-3"><textarea rows={3} maxLength={10000} disabled={!canEditDraft} value={diagnosis} onChange={(event) => setDiagnosis(event.target.value)} placeholder="Record the vehicle diagnosis..." className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-blue-400 disabled:bg-slate-50 disabled:text-slate-500"/><div className="flex justify-end"><button type="submit" disabled={!canEditDraft || savingDiagnosis} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">{savingDiagnosis ? <LoaderCircle className="animate-spin" size={14}/> : <Check size={14}/>} Save Diagnosis</button></div></form></section>
 
-          <section className="overflow-hidden rounded-xl border border-slate-200"><div className="flex flex-col gap-2 border-b border-slate-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"><div><h3 className="text-sm font-semibold text-slate-900">Repair Items</h3><p className="text-xs text-slate-500">Service prices and subtotals are calculated by the backend.</p></div>{canEditDraft && <button type="button" onClick={openAddItem} className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700"><Plus size={14}/> Add Service</button>}</div>
+          <section className="overflow-hidden rounded-xl border border-slate-200"><div className="flex flex-col gap-2 border-b border-slate-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"><div><h3 className="text-sm font-semibold text-slate-900">Repair Items</h3><p className="text-xs text-slate-500">Service prices and subtotals are calculated by the backend.</p></div>{canEditDraft && <button type="button" onClick={openAddItem} className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800"><Plus size={14}/> Add Service</button>}</div>
             <div className="divide-y divide-slate-100">{items.length === 0 ? <div className="px-4 py-9 text-center"><FilePlus2 className="mx-auto text-slate-300" size={25}/><p className="mt-2 text-sm font-medium text-slate-700">No repair items yet</p><p className="mt-1 text-xs text-slate-500">Add at least one active service before submitting the proposal.</p></div> : items.map((item) => <div key={item.id} className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center"><div className="min-w-0 flex-1"><p className="text-sm font-semibold text-slate-800">{item.service_name}</p><p className="mt-0.5 text-xs text-slate-500">{item.notes || item.description || "No additional notes"}</p><p className="mt-1 text-xs text-slate-500">{money(item.unit_price)} × {item.quantity}</p></div><div className="flex items-center justify-between gap-3 sm:justify-end"><p className="text-sm font-semibold text-slate-900">{money(item.subtotal)}</p>{canEditDraft && <div className="flex gap-1"><button type="button" onClick={() => openEditItem(item)} className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50">Edit</button><button type="button" disabled={itemActionId === item.id} onClick={() => void deleteItem(item)} aria-label={`Remove ${item.service_name}`} className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50">{itemActionId === item.id ? <LoaderCircle size={15} className="animate-spin"/> : <Trash2 size={15}/>}</button></div>}</div></div>)}</div>
             <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50 px-4 py-3"><span className="text-sm font-semibold text-slate-700">Proposal Total</span><span className="text-lg font-bold text-slate-950">{money(proposalTotal)}</span></div>
           </section>
 
-          {detail.status === "pending_diagnosis" && <div className="flex flex-col gap-2 sm:flex-row sm:justify-end"><button type="button" onClick={() => { if (diagnosis.trim() && items.length > 0) void submitProposal(); else setDetailError("A diagnosis and at least one Repair Item are required before submitting the proposal."); }} disabled={submitting || !diagnosis.trim() || items.length === 0} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">{submitting ? <LoaderCircle className="animate-spin" size={16}/> : <Send size={16}/>} Submit Service Proposal</button></div>}
+          {detail.status === "pending_diagnosis" && <div className="flex flex-col gap-2 sm:flex-row sm:justify-end"><button type="button" onClick={() => { if (diagnosis.trim() && items.length > 0) void submitProposal(); else setDetailError("A diagnosis and at least one Repair Item are required before submitting the proposal."); }} disabled={submitting || !diagnosis.trim() || items.length === 0} className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50">{submitting ? <LoaderCircle className="animate-spin" size={16}/> : <Send size={16}/>} Submit Service Proposal</button></div>}
           {canCancel && <form onSubmit={(event) => void cancelRepairOrder(event)} className="rounded-xl border border-rose-100 bg-rose-50/60 p-4"><label className="block"><span className="text-sm font-semibold text-rose-800">Cancel Repair Order</span><span className="mt-1 block text-xs text-rose-700">Only allowed before any mechanic starts working. A reason is required.</span><textarea required minLength={3} maxLength={5000} rows={2} value={cancelReason} onChange={(event) => setCancelReason(event.target.value)} placeholder="Reason for cancellation..." className="mt-3 w-full rounded-lg border border-rose-200 bg-white px-3 py-2 text-sm outline-none focus:border-rose-400"/></label><div className="mt-2 flex justify-end"><button type="submit" disabled={cancelling || !cancelReason.trim()} className="rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-700 disabled:opacity-50">{cancelling ? "Cancelling..." : "Cancel Repair Order"}</button></div></form>}
 
           {detail.status_histories && detail.status_histories.length > 0 && <section className="rounded-xl border border-slate-200 p-4"><h3 className="mb-3 text-sm font-semibold text-slate-900">Status History</h3><div className="space-y-3">{detail.status_histories.map((history) => <div key={history.id} className="flex gap-3"><span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-blue-500"/><div className="min-w-0"><p className="text-xs font-medium text-slate-800">{history.from_status ? `${humanize(history.from_status)} → ` : "Created → "}{humanize(history.to_status)}</p><p className="mt-0.5 text-xs text-slate-500">{dateLabel(history.changed_at)}{history.changed_by?.name ? ` · ${history.changed_by.name}` : ""}</p>{history.notes && <p className="mt-1 text-xs text-slate-500">{history.notes}</p>}</div></div>)}</div></section>}
@@ -378,7 +353,7 @@ export function RepairOrderManager() {
           <label className="block"><span className="mb-1.5 block text-sm font-medium text-slate-700">Active Service *</span><select required value={itemForm.service_id} onChange={(event) => setItemForm((form) => ({ ...form, service_id: event.target.value }))} className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-blue-400"><option value="">Select a service</option>{services.map((service) => <option key={service.id} value={service.id}>{service.name} · {money(service.price)}</option>)}</select>{services.length === 0 && <span className="mt-1 block text-xs text-amber-700">No active services found. Add or activate a service in Master Data.</span>}</label>
           <label className="block"><span className="mb-1.5 block text-sm font-medium text-slate-700">Quantity *</span><input required min={1} max={100000} type="number" value={itemForm.quantity} onChange={(event) => setItemForm((form) => ({ ...form, quantity: event.target.value }))} className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-blue-400"/></label>
           <label className="block"><span className="mb-1.5 block text-sm font-medium text-slate-700">Notes</span><textarea rows={3} maxLength={5000} value={itemForm.notes} onChange={(event) => setItemForm((form) => ({ ...form, notes: event.target.value }))} placeholder="Additional notes for this service..." className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-blue-400"/></label>
-          <div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" onClick={() => setItemFormOpen(false)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600">Cancel</button><button type="submit" disabled={savingItem || !itemForm.service_id || Number(itemForm.quantity) < 1} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{savingItem ? <LoaderCircle className="animate-spin" size={16}/> : <Check size={16}/>} {editingItem ? "Save Changes" : "Add Repair Item"}</button></div>
+          <div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" onClick={() => setItemFormOpen(false)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600">Cancel</button><button type="submit" disabled={savingItem || !itemForm.service_id || Number(itemForm.quantity) < 1} className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{savingItem ? <LoaderCircle className="animate-spin" size={16}/> : <Check size={16}/>} {editingItem ? "Save Changes" : "Add Repair Item"}</button></div>
         </form>
       </Modal>}
     </div>

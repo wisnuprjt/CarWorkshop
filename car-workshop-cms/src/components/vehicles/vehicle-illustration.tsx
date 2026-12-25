@@ -1,4 +1,3 @@
-import { useId } from "react";
 import { resolveVehicleVisual, type BodyStyle, type VehicleVisualInput } from "@/lib/vehicles/vehicle-visual";
 
 /** Side-view silhouettes in a 240x112 box: body outline, glass, wheel centres and ground line. */
@@ -48,6 +47,12 @@ function closedBody({ body, wheels: [rear, front], ground, radius }: Shape): str
 }
 
 /** Unknown colour: pale body with a dashed outline so it does not read as a silver car. */
+/** Outline geometry for a body style, shared with decorative drawings such as the login blueprint. */
+export function vehicleOutline(style: BodyStyle) {
+  const shape = SHAPES[style];
+  return { outline: closedBody(shape), windows: shape.windows, wheels: shape.wheels, ground: shape.ground, radius: shape.radius };
+}
+
 const NEUTRAL = { body: "#f1f5f9", shade: "#e2e8f0", stroke: "#94a3b8", window: "#cbd5e1" };
 
 const SIZES = {
@@ -61,8 +66,9 @@ const SIZES = {
  * the customer's vehicle; unknown colours render neutral grey rather than a guessed colour.
  */
 export function VehicleIllustration({ vehicle, size = "md", className = "" }: { vehicle: VehicleVisualInput; size?: keyof typeof SIZES; className?: string }) {
-  const clipId = useId();
   const visual = resolveVehicleVisual(vehicle);
+  // Same style and paint always produce identical geometry, so a deterministic id is safe to repeat.
+  const clipId = `cw-body-${visual.bodyStyle}-${visual.paint?.key ?? "neutral"}`;
   const shape = SHAPES[visual.bodyStyle];
   const paint = visual.paint ?? NEUTRAL;
   const outline = closedBody(shape);
@@ -70,7 +76,7 @@ export function VehicleIllustration({ vehicle, size = "md", className = "" }: { 
   const [rearEnd, frontEnd] = shape.ends;
 
   return (
-    <div className={`shrink-0 overflow-hidden rounded-xl bg-gradient-to-b from-slate-50 to-slate-100 ${SIZES[size]} ${className}`}>
+    <div className={`shrink-0 overflow-hidden rounded-xl bg-gradient-to-b from-[var(--vehicle-stage-from)] to-[var(--vehicle-stage-to)] ${SIZES[size]} ${className}`}>
       <svg viewBox="0 0 240 112" role="img" aria-label={visual.description} className="h-full w-full">
         <title>{visual.description}</title>
         <defs>

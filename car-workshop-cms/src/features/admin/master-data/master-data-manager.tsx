@@ -14,13 +14,10 @@ import {
   ToggleLeft,
   ToggleRight,
   Trash2,
-  Users,
-  Wrench,
-  ClipboardList,
-  CarFront,
   X,
 } from "lucide-react";
 import { VehicleIllustration } from "@/components/vehicles/vehicle-illustration";
+import { PageHeader } from "@/components/ui/feedback";
 import { apiJsonRequest, apiRequest } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type {
@@ -38,16 +35,16 @@ type Props = { resource: ResourceKind };
 type Column = { key: string; label: string; render: (item: ResourceRecord) => React.ReactNode };
 
 const resourceConfig: Record<ResourceKind, { title: string; description: string; singular: string; endpoint: string }> = {
-  "car-owners": { title: "Car Owners", description: "Manage customer accounts and their registered vehicles.", singular: "Car Owner", endpoint: "/admin/car-owners" },
-  mechanics: { title: "Mechanics", description: "Manage workshop technicians and their assignment workload.", singular: "Mechanic", endpoint: "/admin/mechanics" },
-  services: { title: "Services", description: "Maintain workshop services and their current prices.", singular: "Service", endpoint: "/admin/services" },
-  vehicles: { title: "Vehicles", description: "Register customer vehicles and maintain vehicle information.", singular: "Vehicle", endpoint: "/admin/vehicles" },
+  "car-owners": { title: "Car Owners", description: "Customer accounts. An owner can only be deactivated once none of their repair orders are still open.", singular: "Car Owner", endpoint: "/admin/car-owners" },
+  mechanics: { title: "Mechanics", description: "Technician accounts. Active mechanics can be assigned to jobs from Job Management.", singular: "Mechanic", endpoint: "/admin/mechanics" },
+  services: { title: "Services", description: "The service catalogue. Prices are copied into each proposal, so later price changes never alter existing repair orders.", singular: "Service", endpoint: "/admin/services" },
+  vehicles: { title: "Vehicles", description: "Customer vehicles. A vehicle cannot move to another owner once it has repair history.", singular: "Vehicle", endpoint: "/admin/vehicles" },
 };
 
 function money(value: string | number): string {
   const amount = Number(value);
   if (!Number.isFinite(amount)) return String(value);
-  return new Intl.NumberFormat("en-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(amount);
+  return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(amount);
 }
 
 function dateLabel(value?: string | null): string {
@@ -288,19 +285,15 @@ export function MasterDataManager({ resource }: Props) {
     }
   }
 
-  const titleIcon = resource === "car-owners" ? Users : resource === "mechanics" ? Wrench : resource === "services" ? ClipboardList : CarFront;
-  const TitleIcon = titleIcon;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2 text-sm font-medium text-blue-600"><TitleIcon size={16} /> Master Data</div>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-950">{config.title}</h1>
-          <p className="mt-1 text-sm text-slate-500">{config.description}</p>
-        </div>
-        <button onClick={openCreate} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"><CirclePlus size={17} /> Add {config.singular}</button>
-      </div>
+      <PageHeader
+        eyebrow="Directory"
+        title={config.title}
+        description={config.description}
+        action={<button onClick={openCreate} className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-slate-800"><CirclePlus size={16} /> Add {config.singular.toLowerCase()}</button>}
+      />
 
       <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center">
         <div className="relative min-w-0 flex-1"><Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={17} /><input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder={`Search ${config.title.toLowerCase()}...`} className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3 text-sm outline-none transition focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-50" /></div>
@@ -323,7 +316,7 @@ export function MasterDataManager({ resource }: Props) {
         <div className="flex flex-col gap-3 border-t border-slate-100 px-5 py-3 sm:flex-row sm:items-center sm:justify-between"><p className="text-xs text-slate-500">Showing {rows.length ? (meta.current_page - 1) * meta.per_page + 1 : 0}–{(meta.current_page - 1) * meta.per_page + rows.length} of {meta.total}</p><div className="flex items-center gap-2"><button disabled={page <= 1 || loading} onClick={() => setPage((current) => Math.max(1, current - 1))} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"><ChevronLeft size={14} />Previous</button><button disabled={page >= meta.last_page || loading} onClick={() => setPage((current) => current + 1)} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">Next<ChevronRight size={14} /></button></div></div>
       </div>
 
-      {modalOpen && <div className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-slate-950/40 p-4 backdrop-blur-sm" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setModalOpen(false); }}>
+      {modalOpen && <div className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-black/40 p-4 backdrop-blur-sm" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setModalOpen(false); }}>
         <div role="dialog" aria-modal="true" aria-labelledby="resource-form-title" className="my-auto w-full max-w-xl rounded-2xl border border-slate-200 bg-white shadow-2xl">
           <div className="flex items-start justify-between border-b border-slate-100 px-6 py-5"><div><h2 id="resource-form-title" className="text-lg font-semibold text-slate-900">{editing ? `Edit ${config.singular}` : `Add ${config.singular}`}</h2><p className="mt-1 text-xs text-slate-500">Enter the information below. Required fields are marked by the form.</p></div><button onClick={() => setModalOpen(false)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close dialog"><X size={18} /></button></div>
           <form onSubmit={submitForm} className="space-y-4 px-6 py-5">
@@ -344,7 +337,7 @@ export function MasterDataManager({ resource }: Props) {
               <Field label="Color"><input maxLength={50} value={form.color} onChange={(e) => updateField("color", e.target.value)} className={inputClass} placeholder="White" /></Field>
             </>}
             {formError && <div role="alert" className="flex gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"><AlertCircle size={17} className="shrink-0" />{formError}</div>}
-            <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end"><button type="button" onClick={() => setModalOpen(false)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50">Cancel</button><button disabled={saving} type="submit" className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60">{saving ? <LoaderCircle className="animate-spin" size={16} /> : <Check size={16} />}{saving ? "Saving..." : editing ? "Save changes" : `Create ${config.singular}`}</button></div>
+            <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end"><button type="button" onClick={() => setModalOpen(false)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50">Cancel</button><button disabled={saving} type="submit" className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60">{saving ? <LoaderCircle className="animate-spin" size={16} /> : <Check size={16} />}{saving ? "Saving..." : editing ? "Save changes" : `Create ${config.singular}`}</button></div>
           </form>
         </div>
       </div>}

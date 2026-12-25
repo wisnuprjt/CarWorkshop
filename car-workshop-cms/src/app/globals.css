@@ -1,26 +1,249 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* `dark:` utilities follow the class set on <html> by the theme script, not the OS directly. */
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-manrope);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  /* `backwards`, not `both`: a transform animation left in effect makes <main> the containing
+     block for position:fixed dialogs, pinning them to the page instead of the viewport. */
+  --animate-enter: cw-enter 280ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  --animate-dialog: cw-dialog 220ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  --animate-fade: cw-fade 180ms ease-out backwards;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/*
+ * Design tokens — Premium Automotive.
+ * Components use Tailwind's slate (neutrals), blue (accent) and status palettes. Those scales are
+ * remapped here so one set of tokens drives the whole product: warm neutrals, a copper accent and a
+ * steel tone for in-progress states. The dark theme redefines the same names, so every existing
+ * utility adapts without per-component dark: variants.
+ */
+:root {
+  color-scheme: light;
+  --background: #f7f7f5;
+  --foreground: #191b1d;
+  --surface: #ffffff;
+  --vehicle-stage-from: #f4f3ef;
+  --vehicle-stage-to: #e8e6e0;
+  --brand-ink: #16181a;
+
+  --color-white: #ffffff;
+  --color-slate-50: #f7f7f5;
+  --color-slate-100: #efefeb;
+  --color-slate-200: #e4e4df;
+  --color-slate-300: #d1d1cb;
+  --color-slate-400: #a1a4a6;
+  --color-slate-500: #6b7075;
+  --color-slate-600: #52565a;
+  --color-slate-700: #3b3e41;
+  --color-slate-800: #26292b;
+  --color-slate-900: #191b1d;
+  --color-slate-950: #111214;
+
+  /* Copper accent (replaces blue). */
+  --color-blue-50: #fbf1ec;
+  --color-blue-100: #f6dfd3;
+  --color-blue-200: #edbfa8;
+  --color-blue-300: #e19a78;
+  --color-blue-400: #d57a52;
+  --color-blue-500: #cc6a3f;
+  --color-blue-600: #c25a30;
+  --color-blue-700: #a94b27;
+  --color-blue-800: #8a3d20;
+  --color-blue-900: #6e311b;
+  --color-blue-950: #3f1c10;
+
+  /* Steel (replaces indigo; used for "in progress"). */
+  --color-indigo-50: #eef2f6;
+  --color-indigo-100: #dce4ec;
+  --color-indigo-500: #5b7690;
+  --color-indigo-600: #46607a;
+  --color-indigo-700: #3a5068;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #151719;
+  --foreground: #f4f3ef;
+  --surface: #1d2023;
+  --vehicle-stage-from: #3a3f44;
+  --vehicle-stage-to: #2b2f33;
+
+  --color-white: #1d2023;
+  --color-slate-50: #17191b;
+  --color-slate-100: #25292c;
+  --color-slate-200: #33383c;
+  --color-slate-300: #454b50;
+  --color-slate-400: #73797d;
+  --color-slate-500: #a5a9ac;
+  --color-slate-600: #bec1c3;
+  --color-slate-700: #d4d6d7;
+  --color-slate-800: #e6e6e3;
+  --color-slate-900: #f4f3ef;
+  --color-slate-950: #faf9f6;
+
+  --color-blue-50: #2d1f18;
+  --color-blue-100: #3c291f;
+  --color-blue-200: #5a3a2a;
+  --color-blue-300: #8a5236;
+  --color-blue-400: #c46a43;
+  --color-blue-500: #d9744a;
+  --color-blue-600: #e27a4e;
+  --color-blue-700: #f08b60;
+  --color-blue-800: #f6a988;
+  --color-blue-900: #fac9b3;
+  --color-blue-950: #fde6da;
+
+  --color-indigo-50: #1e262e;
+  --color-indigo-100: #27323d;
+  --color-indigo-500: #7f98b0;
+  --color-indigo-600: #93abc2;
+  --color-indigo-700: #abc0d4;
+
+  /* Status palettes: tinted surfaces for 50–200, light text tones for 600–900. */
+  --color-rose-50: color-mix(in oklab, oklch(64.5% 0.246 16.439) 14%, var(--surface));
+  --color-rose-100: color-mix(in oklab, oklch(64.5% 0.246 16.439) 22%, var(--surface));
+  --color-rose-200: color-mix(in oklab, oklch(64.5% 0.246 16.439) 34%, var(--surface));
+  --color-rose-600: oklch(71.2% 0.194 13.428);
+  --color-rose-700: oklch(81% 0.117 11.638);
+  --color-rose-800: oklch(81% 0.117 11.638);
+  --color-rose-900: oklch(89.2% 0.058 10.001);
+  --color-red-50: color-mix(in oklab, oklch(63.7% 0.237 25.331) 14%, var(--surface));
+  --color-red-100: color-mix(in oklab, oklch(63.7% 0.237 25.331) 22%, var(--surface));
+  --color-red-200: color-mix(in oklab, oklch(63.7% 0.237 25.331) 34%, var(--surface));
+  --color-red-600: oklch(70.4% 0.191 22.216);
+  --color-red-700: oklch(80.8% 0.114 19.571);
+  --color-red-800: oklch(80.8% 0.114 19.571);
+  --color-emerald-50: color-mix(in oklab, oklch(69.6% 0.17 162.48) 14%, var(--surface));
+  --color-emerald-100: color-mix(in oklab, oklch(69.6% 0.17 162.48) 22%, var(--surface));
+  --color-emerald-200: color-mix(in oklab, oklch(69.6% 0.17 162.48) 34%, var(--surface));
+  --color-emerald-600: oklch(76.5% 0.177 163.223);
+  --color-emerald-700: oklch(84.5% 0.143 164.978);
+  --color-emerald-800: oklch(84.5% 0.143 164.978);
+  --color-green-50: color-mix(in oklab, oklch(72.3% 0.219 149.579) 14%, var(--surface));
+  --color-green-100: color-mix(in oklab, oklch(72.3% 0.219 149.579) 22%, var(--surface));
+  --color-green-200: color-mix(in oklab, oklch(72.3% 0.219 149.579) 34%, var(--surface));
+  --color-green-600: oklch(79.2% 0.209 151.711);
+  --color-green-700: oklch(87.1% 0.15 154.449);
+  --color-green-800: oklch(87.1% 0.15 154.449);
+  --color-amber-50: color-mix(in oklab, oklch(76.9% 0.188 70.08) 14%, var(--surface));
+  --color-amber-100: color-mix(in oklab, oklch(76.9% 0.188 70.08) 22%, var(--surface));
+  --color-amber-200: color-mix(in oklab, oklch(76.9% 0.188 70.08) 34%, var(--surface));
+  --color-amber-600: oklch(82.8% 0.189 84.429);
+  --color-amber-700: oklch(87.9% 0.169 91.605);
+  --color-amber-800: oklch(87.9% 0.169 91.605);
+  --color-amber-900: oklch(92.4% 0.12 95.746);
+  --color-orange-50: color-mix(in oklab, oklch(70.5% 0.213 47.604) 14%, var(--surface));
+  --color-orange-100: color-mix(in oklab, oklch(70.5% 0.213 47.604) 22%, var(--surface));
+  --color-orange-200: color-mix(in oklab, oklch(70.5% 0.213 47.604) 34%, var(--surface));
+  --color-orange-600: oklch(75% 0.183 55.934);
+  --color-orange-700: oklch(83.7% 0.128 66.29);
+  --color-orange-800: oklch(83.7% 0.128 66.29);
+  --color-orange-900: oklch(90.1% 0.076 70.697);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  font-feature-settings: "ss01", "cv11";
+}
+
+h1,
+h2 {
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  letter-spacing: -0.02em;
+}
+
+/* Prices, codes and quantities line up in tables and definition lists. */
+table,
+dd,
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-blue-500);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--color-blue-500) 28%, transparent);
+}
+
+@keyframes cw-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes cw-dialog {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes cw-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+    /* Invoices print on paper colours even when the dark theme is active. */
+    html.dark {
+    color-scheme: light;
+    --background: #f7f7f5;
+    --foreground: #191b1d;
+    --surface: #ffffff;
+    --vehicle-stage-from: #f4f3ef;
+    --vehicle-stage-to: #e8e6e0;
+    --brand-ink: #16181a;
+
+    --color-white: #ffffff;
+    --color-slate-50: #f7f7f5;
+    --color-slate-100: #efefeb;
+    --color-slate-200: #e4e4df;
+    --color-slate-300: #d1d1cb;
+    --color-slate-400: #a1a4a6;
+    --color-slate-500: #6b7075;
+    --color-slate-600: #52565a;
+    --color-slate-700: #3b3e41;
+    --color-slate-800: #26292b;
+    --color-slate-900: #191b1d;
+    --color-slate-950: #111214;
+
+    /* Copper accent (replaces blue). */
+    --color-blue-50: #fbf1ec;
+    --color-blue-100: #f6dfd3;
+    --color-blue-200: #edbfa8;
+    --color-blue-300: #e19a78;
+    --color-blue-400: #d57a52;
+    --color-blue-500: #cc6a3f;
+    --color-blue-600: #c25a30;
+    --color-blue-700: #a94b27;
+    --color-blue-800: #8a3d20;
+    --color-blue-900: #6e311b;
+    --color-blue-950: #3f1c10;
+
+    /* Steel (replaces indigo; used for "in progress"). */
+    --color-indigo-50: #eef2f6;
+    --color-indigo-100: #dce4ec;
+    --color-indigo-500: #5b7690;
+    --color-indigo-600: #46607a;
+    --color-indigo-700: #3a5068;
+  }
 }

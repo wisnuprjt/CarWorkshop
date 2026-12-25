@@ -1,28 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, BellRing, CarFront, ClipboardCheck, FileText, type LucideIcon } from "lucide-react";
+import { ArrowRight, BellRing, CarFront } from "lucide-react";
 import { EmptyState, ErrorBanner, LoadingBlock, PageHeader } from "@/components/ui/feedback";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { VehicleIllustration } from "@/components/vehicles/vehicle-illustration";
 import { useApiQuery } from "@/lib/api/use-api-query";
 import { dateLabel, money } from "@/lib/utils/format";
 import type { ApiListResponse } from "@/types/api";
 import { ACTIVE_REPAIR_STATUSES, OWNER_ACTION_STATUSES, type OwnerInvoice, type OwnerRepairOrder, type OwnerVehicle } from "./types";
 
 const ACTION_COPY: Record<string, { label: string; cta: string }> = {
-  awaiting_approval: { label: "Service proposal waiting for your approval", cta: "Review proposal" },
-  ready_for_inspection: { label: "Repair finished, ready for your inspection", cta: "Inspect vehicle" },
+  awaiting_approval: { label: "The workshop sent a service proposal for your approval.", cta: "Review proposal" },
+  ready_for_inspection: { label: "The repair is finished and ready for your inspection.", cta: "Inspect vehicle" },
 };
 
-function StatCard({ label, value, hint, icon: Icon, href }: { label: string; value: number | string; hint: string; icon: LucideIcon; href: string }) {
-  return (
-    <Link href={href} className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-200 hover:shadow-md">
-      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600"><Icon size={20} /></span>
-      <p className="mt-4 text-sm font-semibold text-slate-800">{label}</p>
-      <p className="mt-1 text-3xl font-semibold tracking-tight text-slate-950">{value}</p>
-      <p className="mt-1 text-xs text-slate-500">{hint}</p>
-    </Link>
-  );
+function plural(count: number, word: string): string {
+  return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
 export function OwnerDashboard() {
@@ -33,44 +27,43 @@ export function OwnerDashboard() {
   const loading = vehicles.loading || repairOrders.loading || invoices.loading;
   const error = vehicles.error || repairOrders.error || invoices.error;
   const orders = repairOrders.data?.data ?? [];
+  const vehicleRows = vehicles.data?.data ?? [];
+  const invoiceRows = invoices.data?.data ?? [];
   const needsAction = orders.filter((order) => OWNER_ACTION_STATUSES.includes(order.status));
   const activeCount = orders.filter((order) => ACTIVE_REPAIR_STATUSES.includes(order.status)).length;
   const reloadAll = () => { vehicles.reload(); repairOrders.reload(); invoices.reload(); };
+  // The API lists newest first, so the first match is each vehicle's latest repair order.
+  const latestOrderFor = (vehicleId: number) => orders.find((order) => order.vehicle?.id === vehicleId);
+
+  const summary = repairOrders.data
+    ? `${plural(vehicleRows.length, "vehicle")} registered · ${activeCount === 0 ? "nothing in the workshop right now" : `${plural(activeCount, "repair")} in the workshop`}.`
+    : "Your vehicles, their repairs and the decisions waiting for you.";
 
   return (
-    <div className="space-y-7">
-      <PageHeader eyebrow="Customer portal" title="My Garage" description="Track your vehicles, approve proposals and inspect finished repairs." />
+    <div className="space-y-10">
+      <PageHeader eyebrow="Customer portal" title="My Garage" description={summary} />
       {error && <ErrorBanner message={error} onRetry={reloadAll} />}
       {loading && !repairOrders.data ? <LoadingBlock label="Loading your garage…" /> : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard label="My Vehicles" value={vehicles.data?.data.length ?? 0} hint="Registered to your account" icon={CarFront} href="/owner/vehicles" />
-            <StatCard label="Active Repairs" value={activeCount} hint="Approved and in the workshop" icon={ClipboardCheck} href="/owner/repair-orders" />
-            <StatCard label="Needs Your Action" value={needsAction.length} hint="Proposals and inspections" icon={BellRing} href="/owner/inspections" />
-            <StatCard label="My Invoices" value={invoices.data?.meta?.total ?? invoices.data?.data.length ?? 0} hint="Issued after completed repairs" icon={FileText} href="/owner/invoices" />
-          </div>
-
-          <section className="space-y-3">
-            <h2 className="text-sm font-semibold text-slate-800">Needs your action</h2>
+          <section aria-labelledby="action-heading" className="space-y-3">
+            <h2 id="action-heading" className="text-base font-bold text-slate-900">Waiting for you</h2>
             {needsAction.length === 0 ? (
-              <EmptyState icon={BellRing} title="You're all caught up" description="No proposals or inspections are waiting for you." />
+              <p className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 text-sm text-slate-600"><BellRing size={17} className="shrink-0 text-slate-400" />Nothing needs your attention. Proposals and finished repairs will show up here.</p>
             ) : (
               <ul className="space-y-3">
                 {needsAction.map((order) => (
-                  <li key={order.id} className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50/50 p-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
+                  <li key={order.id} className="relative flex flex-col gap-4 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center">
+                    <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-blue-600" />
+                    {order.vehicle && <VehicleIllustration vehicle={order.vehicle} size="md" />}
+                    <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-semibold text-slate-900">{order.code}</p>
+                        <p className="font-semibold text-slate-900">{order.vehicle ? `${order.vehicle.brand} ${order.vehicle.model}` : order.code}</p>
                         <StatusBadge status={order.status} />
                       </div>
-                      <p className="mt-1 text-sm text-slate-600">
-                        {order.vehicle ? `${order.vehicle.brand} ${order.vehicle.model} · ${order.vehicle.license_plate}` : "Vehicle"} — {ACTION_COPY[order.status]?.label}
-                      </p>
-                      {order.status === "awaiting_approval" && order.proposal_total && (
-                        <p className="mt-1 text-sm font-medium text-slate-800">Proposal total {money(order.proposal_total)}</p>
-                      )}
+                      <p className="mt-1 text-sm text-slate-600">{ACTION_COPY[order.status]?.label}</p>
+                      <p className="mt-1 text-xs text-slate-500"><span className="font-mono">{order.code}</span>{order.vehicle && ` · ${order.vehicle.license_plate}`}{order.status === "awaiting_approval" && order.proposal_total ? ` · proposal ${money(order.proposal_total)}` : ""}</p>
                     </div>
-                    <Link href={`/owner/repair-orders?id=${order.id}`} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+                    <Link href={`/owner/repair-orders?id=${order.id}`} className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-slate-800">
                       {ACTION_COPY[order.status]?.cta}<ArrowRight size={16} />
                     </Link>
                   </li>
@@ -79,31 +72,86 @@ export function OwnerDashboard() {
             )}
           </section>
 
-          <section className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-slate-800">Recent repair orders</h2>
-              <Link href="/owner/repair-orders" className="text-sm font-medium text-blue-600 hover:underline">View all</Link>
+          <section aria-labelledby="vehicles-heading" className="space-y-3">
+            <div className="flex items-baseline justify-between">
+              <h2 id="vehicles-heading" className="text-base font-bold text-slate-900">Your vehicles</h2>
+              <Link href="/owner/vehicles" className="text-sm font-medium text-slate-500 hover:text-slate-900">All vehicles</Link>
             </div>
-            {orders.length === 0 ? (
-              <EmptyState title="No repair orders yet" description="Repair orders created by the workshop for your vehicles will appear here." />
+            {vehicleRows.length === 0 ? (
+              <EmptyState icon={CarFront} title="No vehicles yet" description="Vehicles appear here once the workshop registers them to your account." />
             ) : (
-              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-                <ul className="divide-y divide-slate-100">
+              <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {vehicleRows.map((vehicle) => {
+                  const latest = latestOrderFor(vehicle.id);
+                  return (
+                    <li key={vehicle.id}>
+                      <Link href={`/owner/vehicles?id=${vehicle.id}`} className="group block rounded-2xl border border-slate-200 bg-white p-3 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-slate-300">
+                        <VehicleIllustration vehicle={vehicle} size="lg" />
+                        <div className="flex items-start justify-between gap-3 px-2 pb-1 pt-3">
+                          <div className="min-w-0">
+                            <p className="font-semibold tracking-wide text-slate-950">{vehicle.license_plate}</p>
+                            <p className="truncate text-sm text-slate-500">{vehicle.brand} {vehicle.model}{vehicle.production_year ? ` · ${vehicle.production_year}` : ""}</p>
+                          </div>
+                          {latest ? <StatusBadge status={latest.status} /> : <span className="text-xs text-slate-400">No repairs yet</span>}
+                        </div>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
+          <div className="grid gap-8 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+            <section aria-labelledby="recent-heading" className="space-y-3">
+              <div className="flex items-baseline justify-between">
+                <h2 id="recent-heading" className="text-base font-bold text-slate-900">Recent repairs</h2>
+                <Link href="/owner/repair-orders" className="text-sm font-medium text-slate-500 hover:text-slate-900">Repair history</Link>
+              </div>
+              {orders.length === 0 ? (
+                <EmptyState title="No repair orders yet" description="When the workshop receives one of your vehicles, its repair order appears here." />
+              ) : (
+                <ul className="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white">
                   {orders.slice(0, 5).map((order) => (
                     <li key={order.id}>
-                      <Link href={`/owner/repair-orders?id=${order.id}`} className="flex items-center justify-between gap-3 px-5 py-3 hover:bg-slate-50">
-                        <div>
-                          <p className="text-sm font-semibold text-slate-900">{order.code}</p>
-                          <p className="text-xs text-slate-500">{order.vehicle?.license_plate} · received {dateLabel(order.received_at)}</p>
+                      <Link href={`/owner/repair-orders?id=${order.id}`} className="flex items-center gap-4 px-4 py-3 transition-colors hover:bg-slate-50">
+                        {order.vehicle && <VehicleIllustration vehicle={order.vehicle} size="sm" />}
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-slate-900">{order.vehicle ? `${order.vehicle.brand} ${order.vehicle.model}` : "Vehicle"} <span className="font-normal text-slate-500">· {order.vehicle?.license_plate}</span></p>
+                          <p className="text-xs text-slate-500"><span className="font-mono">{order.code}</span> · received {dateLabel(order.received_at)}</p>
                         </div>
                         <StatusBadge status={order.status} />
                       </Link>
                     </li>
                   ))}
                 </ul>
+              )}
+            </section>
+
+            <section aria-labelledby="invoices-heading" className="space-y-3">
+              <div className="flex items-baseline justify-between">
+                <h2 id="invoices-heading" className="text-base font-bold text-slate-900">Latest invoices</h2>
+                <Link href="/owner/invoices" className="text-sm font-medium text-slate-500 hover:text-slate-900">All invoices</Link>
               </div>
-            )}
-          </section>
+              {invoiceRows.length === 0 ? (
+                <EmptyState title="No invoices yet" description="An invoice is issued when you accept a finished repair." />
+              ) : (
+                <ul className="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                  {invoiceRows.map((invoice) => (
+                    <li key={invoice.id}>
+                      <Link href={`/owner/invoices?id=${invoice.id}`} className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-slate-50">
+                        <div className="min-w-0">
+                          <p className="truncate font-mono text-sm text-slate-900">{invoice.invoice_number}</p>
+                          <p className="text-xs text-slate-500">{invoice.repair_order?.vehicle?.license_plate ?? invoice.repair_order?.code} · {dateLabel(invoice.issued_at)}</p>
+                        </div>
+                        <p className="shrink-0 text-sm font-semibold tabular-nums text-slate-900">{money(invoice.total)}</p>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
         </>
       )}
     </div>
