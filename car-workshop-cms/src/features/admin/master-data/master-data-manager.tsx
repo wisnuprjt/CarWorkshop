@@ -328,8 +328,8 @@ export function MasterDataManager({ resource }: Props) {
           <form onSubmit={submitForm} className="space-y-4 px-6 py-5">
             {(resource === "car-owners" || resource === "mechanics") && <>
               <Field label="Full name"><input required minLength={2} maxLength={255} value={form.name} onChange={(e) => updateField("name", e.target.value)} className={inputClass} placeholder="e.g. Alex Johnson" /></Field>
-              <Field label="Email address"><input required type="email" maxLength={255} value={form.email} onChange={(e) => updateField("email", e.target.value)} className={inputClass} placeholder="name@example.com" /></Field>
-              <Field label={editing ? "New password (leave blank to keep current)" : "Temporary password"}><input required={!editing} minLength={8} maxLength={255} type="password" value={form.password} onChange={(e) => updateField("password", e.target.value)} className={inputClass} placeholder={editing ? "Leave blank to keep current password" : "At least 8 characters"} /></Field>
+              <Field label="Email address"><input required type="email" autoComplete="off" maxLength={255} value={form.email} onChange={(e) => updateField("email", e.target.value)} className={inputClass} placeholder="name@example.com" /></Field>
+              <Field label={editing ? "New password (leave blank to keep current)" : "Temporary password"}><input required={!editing} minLength={8} maxLength={255} type="password" autoComplete="new-password" value={form.password} onChange={(e) => updateField("password", e.target.value)} className={inputClass} placeholder={editing ? "Leave blank to keep current password" : "At least 8 characters"} /></Field>
             </>}
             {resource === "services" && <>
               <Field label="Service name"><input required minLength={2} maxLength={150} value={form.name} onChange={(e) => updateField("name", e.target.value)} className={inputClass} placeholder="e.g. Engine Tune Up" /></Field>

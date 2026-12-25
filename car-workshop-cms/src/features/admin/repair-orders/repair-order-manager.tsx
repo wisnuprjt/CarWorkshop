@@ -28,8 +28,8 @@ import type {
   RepairItemRecord,
   RepairOrderRecord,
   ServiceOption,
-  VehicleOption,
 } from "@/features/admin/repair-orders/types";
+import { VehicleIntakeWizard } from "@/features/admin/repair-orders/vehicle-intake-wizard";
 
 const INITIAL_META: PaginationMeta = { current_page: 1, per_page: 10, total: 0, last_page: 1 };
 const STATUS_OPTIONS = [
@@ -87,13 +87,6 @@ function StatusBadge({ status }: { status: string }) {
   return <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${statusClass(status)}`}>{humanize(status)}</span>;
 }
 
-function dateTimeLocal(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  const offset = date.getTimezoneOffset() * 60000;
-  return new Date(date.getTime() - offset).toISOString().slice(0, 16);
-}
-
 function Modal({ title, description, onClose, children, wide = false }: { title: string; description?: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/40 p-0 backdrop-blur-sm sm:items-center sm:p-5" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
@@ -118,13 +111,10 @@ export function RepairOrderManager() {
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState("");
 
-  const [vehicles, setVehicles] = useState<VehicleOption[]>([]);
   const [services, setServices] = useState<ServiceOption[]>([]);
   const [optionsError, setOptionsError] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
-  const [creating, setCreating] = useState(false);
-  const [createError, setCreateError] = useState("");
-  const [createForm, setCreateForm] = useState({ vehicle_id: "", received_at: dateTimeLocal(new Date().toISOString()), diagnosis: "" });
+  const [createdNotice, setCreatedNotice] = useState("");
 
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [detail, setDetail] = useState<RepairOrderRecord | null>(null);
@@ -161,13 +151,9 @@ export function RepairOrderManager() {
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([
-      apiRequest<ApiListResponse<VehicleOption>>("/admin/vehicles?per_page=100"),
-      apiRequest<ApiListResponse<ServiceOption>>("/admin/services?per_page=100&is_active=true"),
-    ])
-      .then(([vehicleResponse, serviceResponse]) => {
+    apiRequest<ApiListResponse<ServiceOption>>("/admin/services?per_page=100&is_active=true")
+      .then((serviceResponse) => {
         if (cancelled) return;
-        setVehicles(vehicleResponse.data ?? []);
         setServices((serviceResponse.data ?? []).filter((service) => service.is_active));
         setOptionsError("");
       })
@@ -220,31 +206,15 @@ export function RepairOrderManager() {
   }
 
   function openCreate() {
-    setCreateForm({ vehicle_id: "", received_at: dateTimeLocal(new Date().toISOString()), diagnosis: "" });
-    setCreateError("");
+    setCreatedNotice("");
     setCreateOpen(true);
   }
 
-  async function createRepairOrder(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setCreating(true);
-    setCreateError("");
-    try {
-      const payload = {
-        vehicle_id: Number(createForm.vehicle_id),
-        received_at: new Date(createForm.received_at).toISOString(),
-        diagnosis: createForm.diagnosis.trim() || null,
-      };
-      const response = await apiJsonRequest<ApiResourceResponse<RepairOrderRecord>>("/admin/repair-orders", "POST", payload);
-      setCreateOpen(false);
-      refresh();
-      setDetailLoading(true);
-      setSelectedId(response.data.id);
-    } catch (error) {
-      setCreateError(errorText(error));
-    } finally {
-      setCreating(false);
-    }
+  function handleIntakeCreated(repairOrder: RepairOrderRecord) {
+    setCreateOpen(false);
+    setCreatedNotice(`Repair Order ${repairOrder.code} was created with status Pending Diagnosis. Add the diagnosis and repair items to prepare the service proposal.`);
+    refresh();
+    openDetails(repairOrder.id);
   }
 
   async function saveDiagnosis(event: FormEvent<HTMLFormElement>) {
@@ -348,6 +318,7 @@ export function RepairOrderManager() {
         <div><p className="text-sm font-medium text-blue-600">Workshop Operations</p><h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-950">Repair Orders</h1><p className="mt-1 text-sm text-slate-500">Receive vehicles, record diagnoses, prepare service proposals, and monitor repair progress.</p></div>
         <button type="button" onClick={openCreate} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"><Plus size={17} /> Create Repair Order</button>
       </div>
+      {createdNotice && <div role="status" className="flex items-start justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><span className="flex items-start gap-2"><Check size={16} className="mt-0.5 shrink-0" />{createdNotice}</span><button type="button" onClick={() => setCreatedNotice("")} aria-label="Dismiss" className="rounded p-0.5 text-emerald-700 hover:bg-emerald-100"><X size={14} /></button></div>}
 
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_220px]">
         <label className="relative block"><Search size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search current page: code, vehicle, plate, or owner..." className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-3 text-sm outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100" /></label>
@@ -364,16 +335,7 @@ export function RepairOrderManager() {
         <div className="flex flex-col gap-3 border-t border-slate-100 px-5 py-3 sm:flex-row sm:items-center sm:justify-between"><p className="text-xs text-slate-500">Page {meta.current_page} of {Math.max(meta.last_page, 1)} · {meta.total} total</p><div className="flex gap-2"><button type="button" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 disabled:opacity-40"><ChevronLeft size={14} /> Previous</button><button type="button" disabled={page >= meta.last_page} onClick={() => setPage((value) => value + 1)} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 disabled:opacity-40">Next <ChevronRight size={14} /></button></div></div>
       </section>
 
-      {createOpen && <Modal title="Create Repair Order" description="Register a vehicle received by the workshop." onClose={() => setCreateOpen(false)}>
-        <form onSubmit={(event) => void createRepairOrder(event)} className="space-y-4">
-          {createError && <div role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{createError}</div>}
-          {optionsError && <div role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-700">Some selection data could not be loaded: {optionsError}</div>}
-          <label className="block"><span className="mb-1.5 block text-sm font-medium text-slate-700">Vehicle <span className="text-rose-500">*</span></span><select required value={createForm.vehicle_id} onChange={(event) => setCreateForm((form) => ({ ...form, vehicle_id: event.target.value }))} className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-blue-400"><option value="">Select a registered vehicle</option>{vehicles.map((vehicle) => <option key={vehicle.id} value={vehicle.id}>{vehicle.brand} {vehicle.model} · {vehicle.license_plate}{vehicle.owner?.name ? ` · ${vehicle.owner.name}` : ""}</option>)}</select>{vehicles.length === 0 && <span className="mt-1 block text-xs text-slate-500">No registered vehicles are available. Register a vehicle in Master Data first.</span>}</label>
-          <label className="block"><span className="mb-1.5 block text-sm font-medium text-slate-700">Received at <span className="text-rose-500">*</span></span><input required type="datetime-local" value={createForm.received_at} onChange={(event) => setCreateForm((form) => ({ ...form, received_at: event.target.value }))} className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-blue-400" /></label>
-          <label className="block"><span className="mb-1.5 block text-sm font-medium text-slate-700">Initial diagnosis <span className="text-xs font-normal text-slate-400">(optional)</span></span><textarea rows={3} maxLength={10000} value={createForm.diagnosis} onChange={(event) => setCreateForm((form) => ({ ...form, diagnosis: event.target.value }))} placeholder="Describe the initial findings, if already available..." className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-blue-400" /></label>
-          <div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" onClick={() => setCreateOpen(false)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600">Cancel</button><button type="submit" disabled={creating || !createForm.vehicle_id || !createForm.received_at} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{creating ? <LoaderCircle className="animate-spin" size={16} /> : <Plus size={16} />} Create Repair Order</button></div>
-        </form>
-      </Modal>}
+      {createOpen && <VehicleIntakeWizard onClose={() => setCreateOpen(false)} onCreated={handleIntakeCreated} />}
 
       {selectedId !== null && <Modal title={detail?.code ?? "Repair Order Details"} description="Manage the diagnosis, repair items, and service proposal." onClose={() => { setSelectedId(null); setDetail(null); setItems([]); }} wide>
         {detailLoading ? <div className="py-16 text-center text-sm text-slate-500"><LoaderCircle className="mr-2 inline animate-spin" size={18} />Loading Repair Order details...</div> : detailError && !detail ? <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{detailError}</div> : detail ? <div className="space-y-5">
@@ -397,6 +359,7 @@ export function RepairOrderManager() {
       {itemFormOpen && selectedId !== null && <Modal title={editingItem ? "Edit Repair Item" : "Add Repair Item"} description="Select an active service. The unit price is taken from the service catalog." onClose={() => setItemFormOpen(false)}>
         <form onSubmit={(event) => void saveItem(event)} className="space-y-4">
           {itemError && <div role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{itemError}</div>}
+          {optionsError && <div role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-700">Services could not be loaded: {optionsError}</div>}
           <label className="block"><span className="mb-1.5 block text-sm font-medium text-slate-700">Active Service *</span><select required value={itemForm.service_id} onChange={(event) => setItemForm((form) => ({ ...form, service_id: event.target.value }))} className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-blue-400"><option value="">Select a service</option>{services.map((service) => <option key={service.id} value={service.id}>{service.name} · {money(service.price)}</option>)}</select>{services.length === 0 && <span className="mt-1 block text-xs text-amber-700">No active services found. Add or activate a service in Master Data.</span>}</label>
           <label className="block"><span className="mb-1.5 block text-sm font-medium text-slate-700">Quantity *</span><input required min={1} max={100000} type="number" value={itemForm.quantity} onChange={(event) => setItemForm((form) => ({ ...form, quantity: event.target.value }))} className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-blue-400"/></label>
           <label className="block"><span className="mb-1.5 block text-sm font-medium text-slate-700">Notes</span><textarea rows={3} maxLength={5000} value={itemForm.notes} onChange={(event) => setItemForm((form) => ({ ...form, notes: event.target.value }))} placeholder="Additional notes for this service..." className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-blue-400"/></label>
