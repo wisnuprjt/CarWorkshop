@@ -1,13 +1,12 @@
 # Car Workshop Management System
 
-![Admin portal: Job Management](docs/screenshots/admin-jobs.png)
-<p align="center"><em>Admin: Job Management</em></p>
-
-![Car owner portal: My Garage dashboard](docs/screenshots/owner-dashboard.png)
-<p align="center"><em>Car owner: My Garage dashboard</em></p>
-
-![Mechanic portal: My Jobs](docs/screenshots/mechanic-jobs.png)
-<p align="center"><em>Mechanic: My Jobs</em></p>
+<table>
+  <tr>
+    <td width="33%" align="center"><a href="docs/screenshots/admin-jobs.png"><img src="docs/screenshots/admin-jobs.png" alt="Admin portal: Job Management"></a><br><sub>Admin: Job Management</sub></td>
+    <td width="33%" align="center"><a href="docs/screenshots/owner-dashboard.png"><img src="docs/screenshots/owner-dashboard.png" alt="Car owner portal: My Garage dashboard"></a><br><sub>Car owner: My Garage</sub></td>
+    <td width="33%" align="center"><a href="docs/screenshots/mechanic-jobs.png"><img src="docs/screenshots/mechanic-jobs.png" alt="Mechanic portal: My Jobs"></a><br><sub>Mechanic: My Jobs</sub></td>
+  </tr>
+</table>
 
 A workshop management system built for the PT Taksu Teknologi Indonesia Laravel code test. A Laravel 13 REST API runs the workflow: the admin writes a diagnosis and service proposal, the car owner approves it, mechanics carry out the jobs, and the owner inspects the result, with rework until they are satisfied, after which an invoice is issued. A Next.js 16 app provides separate portals for admins, car owners and mechanics.
 
