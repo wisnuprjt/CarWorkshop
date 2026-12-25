@@ -2,11 +2,18 @@
 
 namespace App\Policies;
 
-use App\Enums\RepairOrderStatus;
 use App\Enums\UserRole;
 use App\Models\RepairOrder;
 use App\Models\User;
 
+/**
+ * Decides WHO may act on a Repair Order (role and ownership).
+ *
+ * Lifecycle rules (WHEN an action is allowed) live in the Service Layer, which
+ * re-checks them under a row lock and throws BusinessConflictException (409).
+ * Keeping status checks out of policies avoids answering a state conflict with
+ * 403 and keeps one source of truth for each lifecycle rule.
+ */
 class RepairOrderPolicy
 {
     public function viewAny(User $user): bool
@@ -16,9 +23,7 @@ class RepairOrderPolicy
 
     public function view(User $user, RepairOrder $repairOrder): bool
     {
-        return $user->role === UserRole::ADMIN
-            || ($user->role === UserRole::CAR_OWNER
-                && (int) $repairOrder->vehicle()->value('owner_id') === (int) $user->id);
+        return $user->role === UserRole::ADMIN || $this->ownsVehicle($user, $repairOrder);
     }
 
     public function create(User $user): bool
@@ -28,51 +33,37 @@ class RepairOrderPolicy
 
     public function update(User $user, RepairOrder $repairOrder): bool
     {
-        return $user->role === UserRole::ADMIN
-            && $repairOrder->status === RepairOrderStatus::PENDING_DIAGNOSIS;
+        return $user->role === UserRole::ADMIN;
     }
 
     public function submitProposal(User $user, RepairOrder $repairOrder): bool
     {
-        return $user->role === UserRole::ADMIN
-            && $repairOrder->status === RepairOrderStatus::PENDING_DIAGNOSIS;
+        return $user->role === UserRole::ADMIN;
     }
 
     public function approve(User $user, RepairOrder $repairOrder): bool
     {
-        return $user->role === UserRole::CAR_OWNER
-            && (int) $repairOrder->vehicle()->value('owner_id') === (int) $user->id
-            && $repairOrder->status === RepairOrderStatus::AWAITING_APPROVAL;
+        return $this->ownsVehicle($user, $repairOrder);
     }
 
     public function reject(User $user, RepairOrder $repairOrder): bool
     {
-        return $this->approve($user, $repairOrder);
+        return $this->ownsVehicle($user, $repairOrder);
     }
 
     public function inspect(User $user, RepairOrder $repairOrder): bool
     {
-        return $user->role === UserRole::CAR_OWNER
-            && (int) $repairOrder->vehicle()->value('owner_id') === (int) $user->id
-            && $repairOrder->status === RepairOrderStatus::READY_FOR_INSPECTION;
+        return $this->ownsVehicle($user, $repairOrder);
     }
 
     public function cancel(User $user, RepairOrder $repairOrder): bool
     {
-        if ($user->role !== UserRole::ADMIN) {
-            return false;
-        }
+        return $user->role === UserRole::ADMIN;
+    }
 
-        if (!in_array($repairOrder->status, [
-            RepairOrderStatus::PENDING_DIAGNOSIS,
-            RepairOrderStatus::AWAITING_APPROVAL,
-            RepairOrderStatus::APPROVED,
-        ], true)) {
-            return false;
-        }
-
-        return !$repairOrder->jobs()
-            ->whereHas('assignments', fn ($query) => $query->whereNotNull('started_at'))
-            ->exists();
+    private function ownsVehicle(User $user, RepairOrder $repairOrder): bool
+    {
+        return $user->role === UserRole::CAR_OWNER
+            && (int) $repairOrder->vehicle()->value('owner_id') === (int) $user->id;
     }
 }

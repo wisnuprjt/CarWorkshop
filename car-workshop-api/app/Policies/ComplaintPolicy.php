@@ -2,11 +2,14 @@
 
 namespace App\Policies;
 
-use App\Enums\ComplaintStatus;
 use App\Enums\UserRole;
 use App\Models\Complaint;
 use App\Models\User;
 
+/**
+ * Decides WHO may act on a Complaint. Whether Rework Jobs may be created in the
+ * Complaint's current state is enforced by JobManagementService (409).
+ */
 class ComplaintPolicy
 {
     public function view(User $user, Complaint $complaint): bool
@@ -21,10 +24,6 @@ class ComplaintPolicy
 
     public function createRework(User $user, Complaint $complaint): bool
     {
-        return $user->role === UserRole::ADMIN
-            && in_array($complaint->status, [
-                ComplaintStatus::OPEN,
-                ComplaintStatus::AWAITING_REINSPECTION,
-            ], true);
+        return $user->role === UserRole::ADMIN;
     }
 }

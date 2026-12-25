@@ -6,21 +6,27 @@ use App\Enums\AssignmentStatus;
 use App\Enums\ComplaintStatus;
 use App\Enums\JobStatus;
 use App\Enums\JobType;
+use App\Enums\RepairOrderStatus;
 use App\Enums\UserRole;
 use App\Exceptions\BusinessConflictException;
 use App\Models\Complaint;
 use App\Models\Job;
 use App\Models\JobAssignment;
+use App\Models\RepairOrder;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class JobManagementService
 {
-    public function __construct(private readonly JobNotificationService $notifications) {}
+    public function __construct(
+        private readonly JobNotificationService $notifications,
+        private readonly JobProgressService $progress,
+    ) {}
 
     public function paginateAdmin(array $filters): LengthAwarePaginator
     {
@@ -115,9 +121,12 @@ class JobManagementService
 
     public function revokeAssignment(int $assignmentId, int $adminId, string $reason): JobAssignment
     {
-        return DB::transaction(function () use ($assignmentId, $adminId, $reason): JobAssignment {
+        [$assignment, $readyRepairOrder] = DB::transaction(function () use ($assignmentId, $adminId, $reason): array {
+            // Shared lock order: Repair Order -> Job -> Assignment (see JobProgressService).
+            $reference = JobAssignment::query()->with('job:id,repair_order_id')->findOrFail($assignmentId);
+            $repairOrder = RepairOrder::query()->lockForUpdate()->findOrFail($reference->job->repair_order_id);
+            $job = Job::query()->lockForUpdate()->findOrFail($reference->job_id);
             $assignment = JobAssignment::query()->lockForUpdate()->findOrFail($assignmentId);
-            $job = Job::query()->lockForUpdate()->findOrFail($assignment->job_id);
 
             if ($assignment->status !== AssignmentStatus::ASSIGNED || $assignment->started_at !== null || $assignment->revoked_at !== null) {
                 throw new BusinessConflictException('Only an assigned Job Assignment that has never started can be revoked.');
@@ -146,8 +155,28 @@ class JobManagementService
                 ]);
             }
 
-            return $assignment->refresh()->load(['mechanic:id,name,email', 'assignedBy:id,name', 'revokedBy:id,name', 'job']);
+            // If the revoked assignment was the only unfinished one on a started Job, the
+            // remaining Mechanics have already finished: complete the Job now, otherwise
+            // it would stay in_progress forever with nobody left to complete it.
+            $becameReady = $job->status === JobStatus::IN_PROGRESS
+                && $this->progress->completeJobIfAllAssignmentsDone(
+                    $job,
+                    $repairOrder,
+                    $adminId,
+                    'Job completed: every remaining assignment was done after an unstarted assignment was revoked.',
+                );
+
+            return [
+                $assignment->refresh()->load(['mechanic:id,name,email', 'assignedBy:id,name', 'revokedBy:id,name', 'job']),
+                $becameReady ? $repairOrder->refresh() : null,
+            ];
         });
+
+        if ($readyRepairOrder) {
+            $this->notifications->notifyOwnerReadyForInspection($readyRepairOrder);
+        }
+
+        return $assignment;
     }
 
     public function reworkJobsForComplaint(int $complaintId)
@@ -161,9 +190,20 @@ class JobManagementService
     public function createReworkJobs(int $complaintId, array $items, int $adminId)
     {
         return DB::transaction(function () use ($complaintId, $items, $adminId) {
+            // Lock the parent Repair Order before the Complaint (shared lock order).
+            $repairOrderId = Complaint::query()->whereKey($complaintId)->value('repair_order_id')
+                ?? throw (new ModelNotFoundException())->setModel(Complaint::class, [$complaintId]);
+            $repairOrder = RepairOrder::query()->lockForUpdate()->findOrFail($repairOrderId);
             $complaint = Complaint::query()->lockForUpdate()->findOrFail($complaintId);
+
             if (!in_array($complaint->status, [ComplaintStatus::OPEN, ComplaintStatus::AWAITING_REINSPECTION], true)) {
                 throw new BusinessConflictException('Rework Jobs can only be created for open or awaiting-reinspection Complaints.');
+            }
+
+            // Rework belongs to the rework cycle. While the order is ready_for_inspection the
+            // Owner must re-inspect first; an unresolved review then reopens the cycle.
+            if (!in_array($repairOrder->status, [RepairOrderStatus::REWORK_REQUIRED, RepairOrderStatus::IN_PROGRESS], true)) {
+                throw new BusinessConflictException('Rework Jobs can only be created while the Repair Order requires rework or is in progress.');
             }
 
             // Eloquent collection (not collect()) so the created Jobs can be eager-loaded below.

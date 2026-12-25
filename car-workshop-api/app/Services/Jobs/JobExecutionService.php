@@ -3,9 +3,7 @@
 namespace App\Services\Jobs;
 
 use App\Enums\AssignmentStatus;
-use App\Enums\ComplaintStatus;
 use App\Enums\JobStatus;
-use App\Enums\JobType;
 use App\Enums\RepairOrderStatus;
 use App\Exceptions\BusinessConflictException;
 use App\Models\Job;
@@ -17,7 +15,10 @@ use Illuminate\Support\Facades\DB;
 
 class JobExecutionService
 {
-    public function __construct(private readonly JobNotificationService $notifications) {}
+    public function __construct(
+        private readonly JobNotificationService $notifications,
+        private readonly JobProgressService $progress,
+    ) {}
 
     public function paginateForMechanic(int $mechanicId, array $filters): LengthAwarePaginator
     {
@@ -51,10 +52,7 @@ class JobExecutionService
     public function startAssignment(int $assignmentId, int $mechanicId): JobAssignment
     {
         return DB::transaction(function () use ($assignmentId, $mechanicId): JobAssignment {
-            $assignment = JobAssignment::query()->where('mechanic_id', $mechanicId)
-                ->lockForUpdate()->findOrFail($assignmentId);
-            $job = Job::query()->lockForUpdate()->findOrFail($assignment->job_id);
-            $repairOrder = RepairOrder::query()->lockForUpdate()->findOrFail($job->repair_order_id);
+            [$repairOrder, $job, $assignment] = $this->lockOwnAssignment($assignmentId, $mechanicId);
 
             if ($assignment->status !== AssignmentStatus::ASSIGNED || $assignment->revoked_at !== null || $assignment->started_at !== null) {
                 throw new BusinessConflictException('Only your assigned, non-revoked assignment can be started.');
@@ -100,11 +98,8 @@ class JobExecutionService
 
     public function completeAssignment(int $assignmentId, int $mechanicId, ?string $notes): JobAssignment
     {
-        $result = DB::transaction(function () use ($assignmentId, $mechanicId, $notes): array {
-            $assignment = JobAssignment::query()->where('mechanic_id', $mechanicId)
-                ->lockForUpdate()->findOrFail($assignmentId);
-            $job = Job::query()->lockForUpdate()->findOrFail($assignment->job_id);
-            $repairOrder = RepairOrder::query()->lockForUpdate()->findOrFail($job->repair_order_id);
+        [$assignment, $readyRepairOrder] = DB::transaction(function () use ($assignmentId, $mechanicId, $notes): array {
+            [$repairOrder, $job, $assignment] = $this->lockOwnAssignment($assignmentId, $mechanicId);
 
             if ($assignment->status !== AssignmentStatus::IN_PROGRESS || $assignment->revoked_at !== null) {
                 throw new BusinessConflictException('Only your in-progress assignment can be completed.');
@@ -114,69 +109,45 @@ class JobExecutionService
             $assignment->completed_at = now();
             $assignment->save();
 
-            $activeAssignments = JobAssignment::query()->where('job_id', $job->id)
-                ->whereNull('revoked_at')->lockForUpdate()->get();
-            $jobJustCompleted = false;
+            // A Job is done only when every non-revoked assignment is done (multi-mechanic Jobs).
+            $becameReady = $this->progress->completeJobIfAllAssignmentsDone(
+                $job,
+                $repairOrder,
+                $mechanicId,
+                $notes ?: 'All non-revoked Mechanic assignments completed the Job.',
+            );
 
-            if ($activeAssignments->isNotEmpty() && $activeAssignments->every(
-                fn (JobAssignment $row) => $row->status === AssignmentStatus::DONE
-            )) {
-                if ($job->status !== JobStatus::DONE) {
-                    $oldStatus = $job->status;
-                    $job->status = JobStatus::DONE;
-                    $job->completed_at = now();
-                    $job->save();
-                    $job->statusHistories()->create([
-                        'changed_by_id' => $mechanicId,
-                        'from_status' => $oldStatus,
-                        'to_status' => JobStatus::DONE,
-                        'notes' => $notes ?: 'All non-revoked Mechanic assignments completed the Job.',
-                        'changed_at' => now(),
-                    ]);
-                    $jobJustCompleted = true;
-                }
-            }
-
-            if ($jobJustCompleted && $job->job_type === JobType::REWORK && $job->complaint_id) {
-                $complaint = $job->complaint()->lockForUpdate()->firstOrFail();
-                $unfinishedReworkExists = Job::query()->where('complaint_id', $complaint->id)
-                    ->where('job_type', JobType::REWORK)->where('status', '!=', JobStatus::DONE->value)->exists();
-                if (!$unfinishedReworkExists && $complaint->status === ComplaintStatus::REWORK_IN_PROGRESS) {
-                    $complaint->status = ComplaintStatus::AWAITING_REINSPECTION;
-                    $complaint->save();
-                }
-            }
-
-            $unfinishedJobsExist = Job::query()->where('repair_order_id', $repairOrder->id)
-                ->where('status', '!=', JobStatus::DONE->value)->exists();
-            $blockingComplaintsExist = $repairOrder->complaints()
-                ->whereIn('status', [ComplaintStatus::OPEN->value, ComplaintStatus::REWORK_IN_PROGRESS->value])->exists();
-            $becameReadyForInspection = false;
-
-            if (!$unfinishedJobsExist && !$blockingComplaintsExist && $repairOrder->status === RepairOrderStatus::IN_PROGRESS) {
-                $oldStatus = $repairOrder->status;
-                $repairOrder->status = RepairOrderStatus::READY_FOR_INSPECTION;
-                $repairOrder->save();
-                $repairOrder->statusHistories()->create([
-                    'changed_by_id' => $mechanicId,
-                    'from_status' => $oldStatus,
-                    'to_status' => RepairOrderStatus::READY_FOR_INSPECTION,
-                    'notes' => 'All Jobs are done and no Complaint is open or in rework.',
-                    'changed_at' => now(),
-                ]);
-                $becameReadyForInspection = true;
-            }
-
-            $assignment->refresh()->load(['mechanic:id,name,email', 'job.repairOrder']);
-            $repairOrder->refresh();
-
-            return [$assignment, $becameReadyForInspection ? $repairOrder : null];
+            return [
+                $assignment->refresh()->load(['mechanic:id,name,email', 'job.repairOrder']),
+                $becameReady ? $repairOrder->refresh() : null,
+            ];
         });
 
-        [$assignment, $readyRepairOrder] = $result;
         if ($readyRepairOrder) {
             $this->notifications->notifyOwnerReadyForInspection($readyRepairOrder);
         }
+
         return $assignment;
+    }
+
+    /**
+     * Locks Repair Order -> Job -> Assignment (the shared lock order) for an
+     * assignment owned by the Mechanic; another Mechanic's assignment is a 404.
+     *
+     * @return array{0: RepairOrder, 1: Job, 2: JobAssignment}
+     */
+    private function lockOwnAssignment(int $assignmentId, int $mechanicId): array
+    {
+        // Unlocked read only to discover the parents; job_id never changes after creation.
+        $reference = JobAssignment::query()
+            ->where('mechanic_id', $mechanicId)
+            ->with('job:id,repair_order_id')
+            ->findOrFail($assignmentId);
+
+        $repairOrder = RepairOrder::query()->lockForUpdate()->findOrFail($reference->job->repair_order_id);
+        $job = Job::query()->lockForUpdate()->findOrFail($reference->job_id);
+        $assignment = JobAssignment::query()->lockForUpdate()->findOrFail($assignmentId);
+
+        return [$repairOrder, $job, $assignment];
     }
 }
